@@ -1,3 +1,4 @@
+import { recordFunnel, rememberPickCount } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
 import { useEffect, useMemo, useState } from 'react';
 import { tastingPhotoPairs } from './tastingPhotography';
@@ -117,6 +118,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
   const currentPage = Math.min(page, pageCount - 1);
   const activeRecipe = preview && version === 'signature' ? signatureRecipe(preview) : preview;
   const picks = trial?.picks || [];
+  useEffect(() => { rememberPickCount(trial?.picks.length || 0); }, [trial]);
   function savePicks(next: TastingState) {
     try { localStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { setNotice('Your browser could not save your choices. Enable website storage and try again.'); return; }
@@ -128,6 +130,8 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
     if (picks.includes(recipe.title)) return;
     if (picks.length >= pickLimit) { setNotice('Your three cards are selected. Remove a selection to choose a different dish.'); return; }
     if (savePicks({ startedAt: trial?.startedAt || Date.now(), picks: [...picks, recipe.title] })) {
+      if (!picks.length) recordFunnel('first_pick', 1);
+      if (picks.length + 1 === pickLimit) recordFunnel('three_picks', pickLimit);
       setNotice(`${recipe.title} added. ${pickLimit - picks.length - 1} choices left.`);
     }
   }
