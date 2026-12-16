@@ -96,25 +96,21 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/_healthcheck") return json({ ok: true, service: "fancy-eatz" });
-    if (url.pathname === '/api/early-access' && request.method === 'POST') {
+    if (request.method === 'POST' && ['/api/early-access', '/api/tasting-event', '/api/early-access-stats'].includes(url.pathname)) {
+      if (request.headers.get('origin') !== url.origin) return json({error:'Same-origin requests only'},403);
       try {
-        const body = await request.json() as { email?: string };
-        const email = String(body.email || '').trim().toLowerCase();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-          return json({ error: 'A valid email is required' }, 400);
+        const upstreamOrigin = 'https://fancy-eatzzz.netlify.app';
+        const headers = new Headers({'content-type':'application/json','origin':upstreamOrigin});
+        if (url.pathname === '/api/early-access-stats') {
+          const ownerCode = request.headers.get('x-owner-code');
+          if (ownerCode) headers.set('x-owner-code',ownerCode);
         }
-        // Keep the existing signup service and its records as the single source of truth.
-        const upstream = await fetch('https://fancy-eatzzz.netlify.app/api/early-access', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, source: 'fancyeatz.com-tasting' }),
-        });
-        if (!upstream.ok) return json({ error: 'Signup could not be saved. Please try again.' }, 502);
-        const result = await upstream.json() as { ok?: boolean };
-        if (result.ok !== true) return json({ error: 'Signup could not be verified.' }, 502);
-        return json({ ok: true });
+        const body = await request.text();
+        if (body.length > 1024) return json({error:'Request too large'},400);
+        const upstream = await fetch(upstreamOrigin + url.pathname,{method:'POST',headers,body});
+        return new Response(upstream.body,{status:upstream.status,headers:{'content-type':'application/json','cache-control':'private, no-store'}});
       } catch {
-        return json({ error: 'Signup could not be saved. Please try again.' }, 502);
+        return json({error:'Service unavailable. Please try again.'},502);
       }
     }
     if (request.method === "POST" && url.pathname === "/api/generate-meal") {
