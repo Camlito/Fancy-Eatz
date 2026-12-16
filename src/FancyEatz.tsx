@@ -248,6 +248,7 @@ export default function FancyEatz() {
 
   const [funnel, setFunnel] = useState<Record<string, Record<string, number>>>({});
   const [funnelAvailable, setFunnelAvailable] = useState(true);
+  const [signupHistoryComplete, setSignupHistoryComplete] = useState(true);
   useEffect(() => { recordFunnel('visit'); }, []);
 
   async function loadDashboard() {
@@ -255,7 +256,7 @@ export default function FancyEatz() {
     try {
       const response=await fetch('/api/early-access-stats',{method:'POST',headers:{'content-type':'application/json','x-owner-code':ownerCode},body:'{}'});
       if(!response.ok) throw new Error(response.status === 401 ? 'Incorrect owner access code.' : 'Dashboard unavailable. Check the server configuration.');
-      const data=await response.json(); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]); setFunnel(data.funnel || {}); setFunnelAvailable(data.funnelAvailable === true); setOwnerUnlocked(true); setMembershipNotice('');
+      const data=await response.json(); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]); setFunnel(data.funnel || {}); setFunnelAvailable(data.funnelAvailable === true); setSignupHistoryComplete(data.legacyAvailable === true && data.fallbackAvailable === true); setOwnerUnlocked(true); setMembershipNotice('');
     } catch (error) { setOwnerUnlocked(false); setDashboardLeads([]); setFunnel({}); setMembershipNotice(error instanceof Error ? error.message : 'Dashboard unavailable.'); }
     finally { setDashboardLoading(false); }
   }
@@ -1108,6 +1109,7 @@ export default function FancyEatz() {
       {tab === 'dashboard' && ownerUnlocked && <section className="page owner-dashboard">
         <div className="section-head"><p className="eyebrow">FANCY EATZ OWNER</p><h2>Early Access Dashboard</h2><p>Track the audience building before paid launch.</p></div>
         <div className="dashboard-actions"><button className="primary" onClick={loadDashboard}>{dashboardLoading?'Refreshing…':'Refresh Signups'}</button><button className="ghost" onClick={()=>navigate('home')}>Back to Site</button></div>
+        {!signupHistoryComplete && <p role="status">Some signup history is temporarily unavailable. Counts reflect records currently available.</p>}
         <div className="dashboard-stats"><article><small>TOTAL SIGNUPS</small><strong>{dashboardLeads.length}</strong></article><article><small>WAITING</small><strong>{dashboardLeads.filter(x=>x.status==='waiting').length}</strong></article><article><small>INVITED</small><strong>{dashboardLeads.filter(x=>x.launch_invited_at).length}</strong></article><article><small>CONVERTED</small><strong>{dashboardLeads.filter(x=>x.converted_at).length}</strong></article></div>
         <section className="panel dashboard-table-wrap"><h3>Free tasting campaigns</h3><p>Browser sessions by source and campaign. Signup completions may include returning members of the list.</p>{!funnelAvailable && <p role="status">Funnel data is unavailable.</p>}<table className="dashboard-table"><thead><tr><th>Source and campaign</th><th>Visits</th><th>First pick</th><th>All three picks</th><th>Signup confirmations</th></tr></thead><tbody>{Object.entries(funnel).map(([campaign, counts]) => <tr key={campaign}><td>{campaign}</td><td>{counts.visit || 0}</td><td>{counts.first_pick || 0}</td><td>{counts.three_picks || 0}</td><td>{counts.signup || 0}</td></tr>)}</tbody></table></section>
         <div className="panel dashboard-table-wrap">{dashboardLoading?<p>Loading signups…</p>:dashboardLeads.length?<table className="dashboard-table"><thead><tr><th>Email</th><th>Status</th><th>Source</th><th>Joined</th></tr></thead><tbody>{dashboardLeads.map(x=><tr key={x.id}><td>{x.email}</td><td><span className="status-pill">{x.converted_at?'Converted':x.launch_invited_at?'Invited':x.status}</span></td><td>{x.source}</td><td>{new Date(x.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>:<div className="dashboard-empty"><h3>No signups loaded yet</h3><p>Tap Refresh Signups to load the current Early Access list.</p></div>}</div>
