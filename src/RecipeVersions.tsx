@@ -1,3 +1,4 @@
+import { recordFunnel, rememberPickCount } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
 import { useEffect, useMemo, useState } from 'react';
 import { tastingPhotoPairs } from './tastingPhotography';
@@ -117,6 +118,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
   const currentPage = Math.min(page, pageCount - 1);
   const activeRecipe = preview && version === 'signature' ? signatureRecipe(preview) : preview;
   const picks = trial?.picks || [];
+  useEffect(() => { rememberPickCount(trial?.picks.length || 0); }, [trial]);
   function savePicks(next: TastingState) {
     try { localStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { setNotice('Your browser could not save your choices. Enable website storage and try again.'); return; }
@@ -128,12 +130,21 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
     if (picks.includes(recipe.title)) return;
     if (picks.length >= pickLimit) { setNotice('Your three cards are selected. Remove a selection to choose a different dish.'); return; }
     if (savePicks({ startedAt: trial?.startedAt || Date.now(), picks: [...picks, recipe.title] })) {
+      if (!picks.length) recordFunnel('first_pick', 1);
+      if (picks.length + 1 === pickLimit) recordFunnel('three_picks', pickLimit);
       setNotice(`${recipe.title} added. ${pickLimit - picks.length - 1} choices left.`);
     }
   }
   function remove(recipe: VersionRecipe) {
     if (expired || !trial) return;
     if (savePicks({ ...trial, picks: picks.filter(title => title !== recipe.title) })) setNotice(`${recipe.title} removed. Choose another favorite.`);
+  }
+  function showMyPicks() {
+    setPreview(null);
+    setFilter('My 3');
+    setQuery('');
+    setPage(0);
+    document.getElementById('tasting-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function openPreview(recipe: VersionRecipe) {
     setPreview(recipe);
@@ -146,11 +157,18 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
         <div><p className='eyebrow'>YOUR THREE DELICIOUS PICKS</p><h2>12 dishes to discover.<br/><em>3 favorites to make yours.</em></h2><p>Choose three recipe cards for your seven-day tasting. Every card includes Classic and Fancy Eatz Signature.</p></div>
         <div className='tasting-summary'><strong>{picks.length} / {pickLimit}</strong><span>recipe cards selected</span><b>{expired ? 'Tasting ended' : trial ? `${remaining} days remaining` : 'Free · No card required'}</b><small>Selections are saved in this browser. Your seven days begin with your first selection.</small></div>
       </div>
+      <div className='tasting-picks-bar'>
+        <button className='primary' onClick={showMyPicks}>My 3 · {picks.length} saved</button>
+        <span>{expired ? 'Tasting ended' : trial ? `${remaining} days remaining` : 'Free for 7 days'}</span>
+      </div>
       <p className='tasting-status' role='status'>{notice || 'Browse six dishes at a time. Preview a recipe, then add the ones you love.'}</p>
       {activeRecipe && preview ? <article className='tasting-detail' aria-label='Tasting recipe detail'>
         <button className='tasting-back' onClick={() => setPreview(null)}>← Back to the 12 tasting recipes</button>
         <div className='tasting-detail-layout'>
-          <div><MealPhoto title={preview.title} version={version} fallbackImage={preview.image} /><small className='photo-caption'>AI-created serving illustration</small></div>
+          <div><div className='tasting-compare' aria-label='Classic and Signature side-by-side comparison'>
+            <figure><MealPhoto title={preview.title} version='classic' fallbackImage={preview.image} /><figcaption>Classic</figcaption></figure>
+            <figure><MealPhoto title={preview.title} version='signature' fallbackImage={preview.image} /><figcaption>Fancy Eatz Signature</figcaption></figure>
+          </div><small className='photo-caption'>AI-created serving illustrations</small><p>{signatureRecipe(preview).finish}</p></div>
           <div><RecipeVersionSelector value={version} onChange={setVersion} /><p className='eyebrow'>{activeRecipe.mealType} · {activeRecipe.time}</p><h3>{activeRecipe.title}</h3><p>{activeRecipe.note}</p><p>Servings: {activeRecipe.servings || 'See ingredients'}</p>
             <button className='primary' disabled={expired || (!picks.includes(preview.title) && picks.length >= pickLimit)} onClick={() => picks.includes(preview.title) ? remove(preview) : choose(preview)}>{picks.includes(preview.title) ? 'Remove from My 3' : 'Add to My 3'}</button>
           </div>
@@ -159,7 +177,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
         <div className='tasting-directions' aria-label='Illustrated Guide recipe instructions'><div><h4>Illustrated Guide · Ingredients</h4><ul>{activeRecipe.ingredients?.map(item => <li key={item}>{item}</li>)}</ul></div><div><h4>Illustrated Guide · Step-by-step directions</h4><ol>{activeRecipe.method?.map(step => <li key={step}>{step}</li>)}</ol>{version === 'signature' && <div className='tasting-finish'><b>Your Signature finish</b><p>{signatureRecipe(preview).finish}</p></div>}</div></div>
         <button className='primary' onClick={() => onAddGroceries(activeRecipe.ingredients || [], activeRecipe.title)}>Add Ingredients to Grocery List</button>
       </article> : <>
-        <div className='tasting-controls'><label><span>Search these 12 dishes</span><input value={query} placeholder='Chicken, pasta, dessert…' onChange={event => { setQuery(event.target.value); setPage(0); }} /></label><div className='tasting-filters' role='group' aria-label='Tasting recipe filter'>{['All', ...Array.from(new Set(collection.map(recipe => recipe.mealType))), 'My 3'].map(name => <button key={name} aria-pressed={filter === name} onClick={() => { setFilter(name); setPage(0); }}>{name}</button>)}</div></div>
+        <div id='tasting-results' className='tasting-controls'><label><span>Search these 12 dishes</span><input value={query} placeholder='Chicken, pasta, dessert…' onChange={event => { setQuery(event.target.value); setPage(0); }} /></label><div className='tasting-filters' role='group' aria-label='Tasting recipe filter'>{['All', ...Array.from(new Set(collection.map(recipe => recipe.mealType))), 'My 3'].map(name => <button key={name} aria-pressed={filter === name} onClick={() => { setFilter(name); setPage(0); }}>{name}</button>)}</div></div>
         <div className='tasting-grid'>{filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(recipe => {
           const selected = picks.includes(recipe.title);
           return <article className={`tasting-card${selected ? ' picked' : ''}`} key={recipe.title}>
@@ -170,7 +188,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
         {filtered.length === 0 && <p className='tasting-empty'>{filter === 'My 3' ? 'Your selected recipes will appear here.' : 'No match in this tasting collection. Try another search.'}</p>}
         <nav className='tasting-pagination' aria-label='Tasting recipe pages'><button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>← Previous</button><span>{filtered.length ? currentPage * pageSize + 1 : 0}–{Math.min((currentPage + 1) * pageSize, filtered.length)} of {filtered.length} dishes</span><button disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next →</button></nav>
       </>}
-      {picks.length === pickLimit && <div className='tasting-next'><div><h3>Your three recipes are ready.</h3><p>Find your selections under My 3.</p></div><button className='primary' onClick={onJoin}>Get Membership Updates</button></div>}
+      {picks.length === pickLimit && <div className='tasting-next'><div><h3>Your three recipes are ready.</h3><button className='primary' onClick={showMyPicks}>Open My 3</button></div><button className='ghost' onClick={onJoin}>Get Membership Updates</button></div>}
     </section>
   );
 }

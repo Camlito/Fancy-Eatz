@@ -1,3 +1,5 @@
+import { getStore } from '@netlify/blobs';
+import { timingSafeEqual } from 'node:crypto';
 function send(data: unknown, status = 200) { return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } }); }
 
 function cleanItems(value: unknown) {
@@ -58,24 +60,53 @@ function planFrom(body: any) {
 export default async (req: Request) => {
   const url = new URL(req.url);
   if (url.pathname === '/api/_healthcheck') return send({ ok: true, service: 'fancy-eatz-netlify' });
+  if (url.pathname === '/api/tasting-event' && req.method === 'POST') {
+    if (req.headers.get('origin') !== url.origin) return send({error:'Same-origin requests only'},403);
+    const raw = await req.text();
+    if (raw.length > 350) return send({error:'Invalid event'},400);
+    let body; try { body = JSON.parse(raw); } catch { return send({error:'Invalid event'},400); }
+    const {event, visitor, attribution} = body || {};
+    if (!['visit','first_pick','three_picks','signup'].includes(event) ||
+        typeof visitor !== 'string' || !/^[a-f0-9-]{36}$/i.test(visitor) ||
+        typeof attribution !== 'string' || !/^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,40}$/.test(attribution)) return send({error:'Invalid event'},400);
+    try {
+      await getStore('tasting-events').set(`${attribution}/${event}/${visitor}`, '', {onlyIfNew:true});
+      return send({ok:true});
+    } catch { return send({error:'Tracking unavailable'},503); }
+  }
   if (url.pathname === '/api/early-access' && req.method === 'POST') {
     let body:any={}; try { body=await req.json(); } catch { return send({error:'Invalid JSON'},400); }
     const email=String(body.email||'').trim().toLowerCase();
     if(!email.includes('@')||!email.split('@')[1]?.includes('.')) return send({error:'Valid email required'},400);
     const base='https://flnplmywkukyejisbnyd.supabase.co';
     const key='sb_publishable_LE5sDW4xAwQSp_ElCSzVFA_wJEUwJbR';
-    const r=await fetch(base+'/rest/v1/rpc/join_early_access',{method:'POST',headers:{'content-type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify({p_email:email,p_source:String(body.source||'website')})});
+    const r=await fetch(base+'/rest/v1/rpc/join_early_access',{method:'POST',headers:{'content-type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify({p_email:email,p_source:/^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,40}:picks-[0-3]$/.test(String(body.source))?String(body.source):'website'})});
     if(!r.ok) return send({error:'Could not save signup'},502);
     return send({ok:true,email});
   }
   if (url.pathname === '/api/early-access-stats' && req.method === 'POST') {
     const code=req.headers.get('x-owner-code')||'';
-    if(code!=='FANCY2026') return send({error:'Unauthorized'},401);
+    const secret=process.env.FANCY_EATZ_OWNER_CODE;
+    if(!secret || secret.length < 20) return send({error:'Dashboard authentication is not configured'},503);
+    const submitted=Buffer.from(code), expected=Buffer.from(secret);
+    if(submitted.length!==expected.length || !timingSafeEqual(submitted,expected)) return send({error:'Unauthorized'},401);
     const base='https://flnplmywkukyejisbnyd.supabase.co';
     const key='sb_publishable_LE5sDW4xAwQSp_ElCSzVFA_wJEUwJbR';
     const r=await fetch(base+'/rest/v1/early_access?select=id,email,source,status,created_at,launch_invited_at,converted_at&order=created_at.desc',{headers:{'apikey':key,'Authorization':'Bearer '+key}});
     if(!r.ok) return send({error:'Dashboard data unavailable'},502);
-    return send({leads:await r.json()});
+    const funnel: Record<string, Record<string, number>> = Object.create(null);
+    let funnelAvailable = true;
+    try {
+      for await (const page of getStore('tasting-events').list({paginate:true})) {
+        for (const {key} of page.blobs) {
+          const [campaign,event] = key.split('/');
+          const counts = funnel[campaign] ||= Object.create(null);
+          counts[event] = (counts[event] || 0) + 1;
+        }
+      }
+    } catch { funnelAvailable = false; }
+    return new Response(JSON.stringify({leads:await r.json(),funnel,funnelAvailable}), {headers:{'content-type':'application/json','cache-control':'private, no-store'}});
+
   }
   if (req.method !== 'POST') return send({ error: 'Method not allowed' }, 405);
   let body: any = {};
