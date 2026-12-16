@@ -1,3 +1,4 @@
+import { recordFunnel, signupSource } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
 import LisaRecipeCollection from './LisaRecipeCollection';
 import { tastingPhotoPairs } from './tastingPhotography';
@@ -232,7 +233,7 @@ export default function FancyEatz() {
   const [mobileMenu, setMobileMenu] = useState('');
   const [dashboardLeads, setDashboardLeads] = useState<any[]>([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
-  const [ownerUnlocked, setOwnerUnlocked] = useState(()=>sessionStorage.getItem('fancy-eatz-owner')==='yes');
+  const [ownerUnlocked, setOwnerUnlocked] = useState(false);
   const [ownerCode, setOwnerCode] = useState('');
   const premiumTabs = new Set(['pantry','photo','leftovers','ideas','styles','experience','planner','grocery','basics','grill','desserts','drinks','recipes','favorites']);
   const paymentsLive = false; // QA/open-access mode until billing is intentionally launched.
@@ -245,13 +246,17 @@ export default function FancyEatz() {
   const [drinkPantryOnly, setDrinkPantryOnly] = useState(false);
   const [experienceDrinkMode, setExperienceDrinkMode] = useState('Both');
 
+  const [funnel, setFunnel] = useState<Record<string, Record<string, number>>>({});
+  const [funnelAvailable, setFunnelAvailable] = useState(true);
+  useEffect(() => { recordFunnel('visit'); }, []);
+
   async function loadDashboard() {
     setDashboardLoading(true);
     try {
-      const response=await fetch('/api/early-access-stats',{method:'POST',headers:{'content-type':'application/json','x-owner-code':'FANCY2026'},body:'{}'});
-      if(!response.ok) throw new Error('dashboard');
-      const data=await response.json(); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]);
-    } catch { setDashboardLeads([]); }
+      const response=await fetch('/api/early-access-stats',{method:'POST',headers:{'content-type':'application/json','x-owner-code':ownerCode},body:'{}'});
+      if(!response.ok) throw new Error(response.status === 401 ? 'Incorrect owner access code.' : 'Dashboard unavailable. Check the server configuration.');
+      const data=await response.json(); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]); setFunnel(data.funnel || {}); setFunnelAvailable(data.funnelAvailable === true); setOwnerUnlocked(true); setMembershipNotice('');
+    } catch (error) { setOwnerUnlocked(false); setDashboardLeads([]); setFunnel({}); setMembershipNotice(error instanceof Error ? error.message : 'Dashboard unavailable.'); }
     finally { setDashboardLoading(false); }
   }
 
@@ -260,17 +265,18 @@ export default function FancyEatz() {
     if(!email||!email.includes('@')||!email.split('@')[1]?.includes('.')){setMembershipNotice('Enter a valid email to join early access.');setEarlyError('Please enter a valid email address first.');return;}
     setEarlySubmitting(true);setEarlyError('');setMembershipNotice('Saving your spot…');
     try{
-      const response=await fetch('/api/early-access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,source:'website'})});
+      const response=await fetch('/api/early-access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,source:signupSource()})});
       if(!response.ok) throw new Error('signup');
       const saved = await response.json();
       if (saved.ok !== true) throw new Error('Signup was not verified');
+      recordFunnel('signup');
       setEarlyJoined(true);setMembershipNotice('');setShowMembership(false);window.location.hash='early-access-confirmed';setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),50);
     }catch{setMembershipNotice('Signup did not save. Please try again.');setEarlyError('We could not save your signup. Please try again.');}
     finally{setEarlySubmitting(false);}
   }
 
   function navigate(nextTab: string) {
-    if (nextTab === 'dashboard') { setTabHistory(history => [...history, tab]); setTab('dashboard'); setMobileMenu(''); setTimeout(loadDashboard, 0); window.scrollTo({top:0,behavior:'smooth'}); return; }
+    if (nextTab === 'dashboard') { setTabHistory(history => [...history, tab]); setTab('dashboard'); setMobileMenu(''); window.scrollTo({top:0,behavior:'smooth'}); return; }
     if (paymentsLive && premiumTabs.has(nextTab) && localStorage.getItem('fancy-eatz-member') !== 'active') {
       openMembership();
       return;
@@ -1097,12 +1103,13 @@ export default function FancyEatz() {
         </div>
       </div>}
 
-      {tab === 'dashboard' && !ownerUnlocked && <section className="page owner-login"><div className="owner-login-card"><div className="membership-mark"><Crown/></div><p className="eyebrow">OWNER ACCESS</p><h2>Fancy Eatz Command Center</h2><p>Enter your owner access code to open the private dashboard.</p><input type="password" value={ownerCode} onChange={e=>setOwnerCode(e.target.value)} placeholder="Owner access code"/><button className="primary full" onClick={()=>{if(ownerCode==='FANCY2026'){sessionStorage.setItem('fancy-eatz-owner','yes');setOwnerUnlocked(true);setTimeout(loadDashboard,0)}else setMembershipNotice('Incorrect owner access code.')}}>Open Dashboard</button>{membershipNotice&&<p className="early-inline-error">{membershipNotice}</p>}</div></section>}
+      {tab === 'dashboard' && !ownerUnlocked && <section className="page owner-login"><div className="owner-login-card"><div className="membership-mark"><Crown/></div><p className="eyebrow">OWNER ACCESS</p><h2>Fancy Eatz Command Center</h2><p>Enter your owner access code to open the private dashboard.</p><input type="password" value={ownerCode} onChange={e=>setOwnerCode(e.target.value)} placeholder="Owner access code"/><button className="primary full" onClick={loadDashboard} disabled={dashboardLoading}>Open Dashboard</button>{membershipNotice&&<p className="early-inline-error">{membershipNotice}</p>}</div></section>}
       
       {tab === 'dashboard' && ownerUnlocked && <section className="page owner-dashboard">
         <div className="section-head"><p className="eyebrow">FANCY EATZ OWNER</p><h2>Early Access Dashboard</h2><p>Track the audience building before paid launch.</p></div>
         <div className="dashboard-actions"><button className="primary" onClick={loadDashboard}>{dashboardLoading?'Refreshing…':'Refresh Signups'}</button><button className="ghost" onClick={()=>navigate('home')}>Back to Site</button></div>
         <div className="dashboard-stats"><article><small>TOTAL SIGNUPS</small><strong>{dashboardLeads.length}</strong></article><article><small>WAITING</small><strong>{dashboardLeads.filter(x=>x.status==='waiting').length}</strong></article><article><small>INVITED</small><strong>{dashboardLeads.filter(x=>x.launch_invited_at).length}</strong></article><article><small>CONVERTED</small><strong>{dashboardLeads.filter(x=>x.converted_at).length}</strong></article></div>
+        <section className="panel dashboard-table-wrap"><h3>Free tasting campaigns</h3><p>Browser sessions by source and campaign. Signup completions may include returning members of the list.</p>{!funnelAvailable && <p role="status">Funnel data is unavailable.</p>}<table className="dashboard-table"><thead><tr><th>Source and campaign</th><th>Visits</th><th>First pick</th><th>All three picks</th><th>Signup confirmations</th></tr></thead><tbody>{Object.entries(funnel).map(([campaign, counts]) => <tr key={campaign}><td>{campaign}</td><td>{counts.visit || 0}</td><td>{counts.first_pick || 0}</td><td>{counts.three_picks || 0}</td><td>{counts.signup || 0}</td></tr>)}</tbody></table></section>
         <div className="panel dashboard-table-wrap">{dashboardLoading?<p>Loading signups…</p>:dashboardLeads.length?<table className="dashboard-table"><thead><tr><th>Email</th><th>Status</th><th>Source</th><th>Joined</th></tr></thead><tbody>{dashboardLeads.map(x=><tr key={x.id}><td>{x.email}</td><td><span className="status-pill">{x.converted_at?'Converted':x.launch_invited_at?'Invited':x.status}</span></td><td>{x.source}</td><td>{new Date(x.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>:<div className="dashboard-empty"><h3>No signups loaded yet</h3><p>Tap Refresh Signups to load the current Early Access list.</p></div>}</div>
       </section>}
 
