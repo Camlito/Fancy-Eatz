@@ -699,36 +699,12 @@ export default function FancyEatz() {
           <div className="home-hero reference-hero">
             <div className="hero-copy">
               <p className="eyebrow">Elevate Every Bite</p>
-              <h1>Simple dishes.<br/><em>Made delicious.</em></h1>
-              <p className="lede">The comfort of Classic. The magic of Fancy Eatz Signature. Cook the familiar favorite—or give it a beautiful restaurant-style finish.</p>
+              <h1>Cook what you love.<br/><em>Make it Fancy.</em></h1>
+              <p className="lede">Explore 12 recipes, each with a Classic version and a restaurant-inspired Fancy Eatz Signature version.</p>
               <button className='primary luxe-hero-cta' onClick={() => document.getElementById('recipe-tasting')?.scrollIntoView({behavior:'smooth'})}>Choose My 3 Free Recipes →</button><p className='tasting-hero-note'>7 days · Both versions included · No card required</p>
-              <div className="reference-benefits">
-                <button onClick={()=>navigate('ideas')}><Sparkles/><span>Personalized<br/>Meal Ideas</span></button>
-                <button onClick={()=>navigate('grocery')}><ShoppingBasket/><span>Smart<br/>Grocery Lists</span></button>
-                <button onClick={()=>navigate('recipes')}><BookOpen/><span>Classic +<br/>Signature</span></button>
-              </div>
             </div>
             <div className="hero-food-photo" aria-label="Fancy Eatz plated salmon"></div>
           </div>
-          <section className="reno-inspired-quick-grid" aria-label="Explore Fancy Eatz">
-            <button onClick={()=>navigate('styles')}><ChefHat size={32}/><span>Choose an<br/>AI Chef</span></button>
-            <button onClick={()=>navigate('recipes')}><BookOpen size={32}/><span>Recipe<br/>Cards</span></button>
-            <button onClick={()=>navigate('ideas')}><Sparkles size={32}/><span>Meal<br/>Ideas</span></button>
-            <button onClick={()=>navigate('planner')}><CalendarDays size={32}/><span>Meal<br/>Planning</span></button>
-            <button onClick={()=>navigate('grocery')}><ShoppingBasket size={32}/><span>Grocery<br/>Lists</span></button>
-            <button onClick={()=>navigate('desserts')}><Heart size={32}/><span>Desserts<br/>& More</span></button>
-          </section>
-          <section className="reno-inspired-how" aria-label="How Fancy Eatz works">
-            <p className="eyebrow">SIMPLE, PERSONAL, DELICIOUS</p>
-            <h2>How Fancy Eatz Works</h2>
-            <div className="reno-inspired-steps">
-              <div><span>1</span><div><h3>Choose Your Experience</h3><p>Pick an AI chef or explore Lisa's original recipe collection.</p></div></div>
-              <div><span>2</span><div><h3>Find Your Next Meal</h3><p>Browse, search, and select the recipe that fits your kitchen.</p></div></div>
-              <div><span>3</span><div><h3>Cook Your Way</h3><p>Choose Classic or Fancy Eatz Signature and follow the available recipe directions.</p></div></div>
-            </div>
-            <button className="primary" onClick={()=>navigate('recipes')}>Explore Recipes →</button>
-          </section>
-          <section className="chef-invite"><div><small>YOUR KITCHEN, YOUR STYLE</small><h2>Meet your Fancy Eatz chefs</h2><p>Choose a cooking companion for family favorites, fine dining, grilling or desserts.</p></div><button className="primary" onClick={()=>navigate('styles')}>Meet Your AI Chefs →</button></section>
           <RecipeTasting recipes={tastingCollection} onAddGroceries={addItems} onJoin={() => openMembership('Keep the inspiration coming. Join our membership launch list.')} />
           <section className="luxe-kitchen"><p className="eyebrow">USE WHAT YOU HAVE</p><h2>What’s in your kitchen?</h2><p>Add your ingredients to explore meal ideas.</p><form onSubmit={e=>{e.preventDefault();navigate('pantry')}}><label className="search-box"><Search size={20}/><input aria-label="Ingredients in your kitchen" value={pantry} onChange={e=>setPantry(e.target.value)} placeholder="Chicken, spinach, rice…"/></label><button className="primary" type="submit">Generate Meal Ideas</button></form><div className="luxe-categories">{['Breakfast','Lunch','Dinner','Desserts'].map(x=><button key={x} onClick={()=>{if(x==='Desserts')navigate('desserts');else{setMealType(x);navigate('ideas')}}}>{x}</button>)}</div></section>
           {!onboarded&&!showOnboarding&&<section className="onboarding-invite"><div><p className="eyebrow">PERSONALIZE FANCY EATZ</p><h2>Want better picks from the start?</h2><p>Answer a few quick kitchen questions and tailor the experience to your household.</p></div><button className="primary" onClick={()=>setShowOnboarding(true)}>Personalize My Kitchen →</button></section>}
@@ -740,12 +716,12 @@ export default function FancyEatz() {
             <label>Cooking confidence<select value={skill} onChange={e=>setSkill(e.target.value)}><option>Keep it simple</option><option>Comfortable</option><option>Confident cook</option></select></label>
             <label>My main goal<select value={weeklyGoal} onChange={e=>setWeeklyGoal(e.target.value)}><option>Make dinner easier</option><option>Spend less on food</option><option>Use what I already have</option><option>Plan my whole week</option><option>Cook more at home</option><option>Make meals feel special</option></select></label>
           </div><div className="onboarding-actions"><button className="primary" onClick={()=>{localStorage.setItem('fancy-onboarded','yes');setOnboarded(true);setShowOnboarding(false);setMealType(dayMeal);setDiet(profileDiet)}}>Personalize My Kitchen →</button><button className="ghost" onClick={()=>{localStorage.setItem('fancy-onboarded','yes');setOnboarded(true);setShowOnboarding(false)}}>Skip for now</button></div><small className="onboarding-note">Food-avoid settings guide suggestions but are not a guarantee against allergens or cross-contact.</small></section>}
-          <section className="return-home"><div className="home-section-title"><div><p className="eyebrow">MADE FOR YOU</p><h2>Pick up where you left off.</h2></div></div><div className="return-grid">
+          {(favorites.length > 0 || weeklyPlan || cookedHistory.length > 0 || recentRecipes.length > 0) && <section className="return-home"><div className="home-section-title"><div><p className="eyebrow">MADE FOR YOU</p><h2>Pick up where you left off.</h2></div></div><div className="return-grid">
             <button onClick={()=>navigate('favorites')}><span>♥</span><div><b>Saved Meals</b><small>{favorites.length ? favorites.length+' saved creation'+(favorites.length===1?'':'s') : 'Save meals you want to make again'}</small></div></button>
             <button onClick={()=>navigate('planner')}><span>7</span><div><b>This Week</b><small>{weeklyPlan ? 'Your weekly plan is ready to revisit' : 'Build a simple plan for the week ahead'}</small></div></button>
             <button onClick={()=>cookedHistory.length?cookAgain(cookedHistory[0]):navigate('pantry')}><span>↻</span><div><b>Cook Again</b><small>{cookedHistory.length ? cookedHistory[0].title : 'Start with your saved kitchen preferences'}</small></div></button>
-          </div>{cookedHistory.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Cooked Recently</h3><span>{cookedHistory.length} meal{cookedHistory.length===1?'':'s'}</span></div><div className="home-recipe-strip">{cookedHistory.slice(0,5).map((r,i)=><button className="home-recipe-card cooked-card" key={'cooked-'+r.title+i} onClick={()=>cookAgain(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{new Date(r.cookedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · Cook Again</small></button>)}</div></div>}{recentRecipes.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Recently Viewed</h3><button onClick={()=>navigate('recipes')}>Browse All →</button></div><div className="home-recipe-strip">{recentRecipes.slice(0,5).map(r=><button className="home-recipe-card" key={'recent-'+r.title} onClick={()=>openRecipe(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{r.time} · {r.budget}</small></button>)}</div></div>}</section>
-          <section className="premium-conversion"><div><p className="eyebrow">MAKE EVERY WEEK EASIER</p><h2>One membership.<br/>More delicious possibilities.</h2><p>Save favorites, plan meals and keep one smart grocery list with Fancy Eatz.</p></div><div className="luxe-prices"><span><b>$9.99</b> / month</span><span><b>$79</b> / year</span><small>Planned pricing · Join early access</small></div><div className="conversion-actions"><button className="ghost" onClick={()=>navigate('planner')}>Plan My Week</button><button className="primary" onClick={()=>openMembership('Join early access now and get your 7-day Premium trial when Fancy Eatz launches.')}>Join Early Access →</button></div></section>
+          </div>{cookedHistory.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Cooked Recently</h3><span>{cookedHistory.length} meal{cookedHistory.length===1?'':'s'}</span></div><div className="home-recipe-strip">{cookedHistory.slice(0,5).map((r,i)=><button className="home-recipe-card cooked-card" key={'cooked-'+r.title+i} onClick={()=>cookAgain(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{new Date(r.cookedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · Cook Again</small></button>)}</div></div>}{recentRecipes.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Recently Viewed</h3><button onClick={()=>navigate('recipes')}>Browse All →</button></div><div className="home-recipe-strip">{recentRecipes.slice(0,5).map(r=><button className="home-recipe-card" key={'recent-'+r.title} onClick={()=>openRecipe(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{r.time} · {r.budget}</small></button>)}</div></div>}</section>}
+          <section className="premium-conversion"><div><p className="eyebrow">MAKE EVERY WEEK EASIER</p><h2>Fancy Eatz membership</h2><p>Save favorites, plan meals and keep one smart grocery list with Fancy Eatz.</p></div><div className="luxe-prices"><span><b>$9.99</b> / month</span><span><b>$79</b> / year</span><small>Planned pricing. No payment today.</small></div><div className="conversion-actions"><button className="primary" onClick={()=>openMembership('Join the list for Fancy Eatz membership launch updates.')}>Join Early Access</button></div></section>
         </section>
       )}
 

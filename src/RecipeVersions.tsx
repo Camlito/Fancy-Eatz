@@ -170,7 +170,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
         {filtered.length === 0 && <p className='tasting-empty'>{filter === 'My 3' ? 'Your selected recipes will appear here.' : 'No match in this tasting collection. Try another search.'}</p>}
         <nav className='tasting-pagination' aria-label='Tasting recipe pages'><button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>← Previous</button><span>{filtered.length ? currentPage * pageSize + 1 : 0}–{Math.min((currentPage + 1) * pageSize, filtered.length)} of {filtered.length} dishes</span><button disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next →</button></nav>
       </>}
-      <div className='tasting-next'><div><h3>{picks.length === pickLimit ? 'Your three favorites are ready.' : 'Make this your everyday kitchen companion.'}</h3><p>Membership launch updates: planned pricing is $9.99/month or $79/year. No payment collected today.</p></div><button className='primary' onClick={onJoin}>Keep Me in the Kitchen →</button></div>
+      {picks.length === pickLimit && <div className='tasting-next'><div><h3>Your three recipes are ready.</h3><p>Find your selections under My 3.</p></div><button className='primary' onClick={onJoin}>Get Membership Updates</button></div>}
     </section>
   );
 }
