@@ -261,12 +261,19 @@ export default function FancyEatz() {
     finally { setDashboardLoading(false); }
   }
 
+  function tastingSelections(): string[] {
+    try {
+      const trial = JSON.parse(localStorage.getItem('fancy-eatz-tasting-v1') || 'null');
+      if (!Array.isArray(trial?.picks) || !Number.isFinite(trial.startedAt) || Date.now() >= trial.startedAt + 604800000) return [];
+      return tastingCollection.slice(0,12).filter(r => trial.picks.includes(r.title)).slice(0,3).map(r => r.title);
+    } catch { return []; }
+  }
   async function joinEarlyAccess() {
     const email=earlyEmail.trim().toLowerCase();
     if(!email||!email.includes('@')||!email.split('@')[1]?.includes('.')){setMembershipNotice('Enter a valid email to join early access.');setEarlyError('Please enter a valid email address first.');return;}
     setEarlySubmitting(true);setEarlyError('');setMembershipNotice('Saving your spot…');
     try{
-      const response=await fetch('/api/early-access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,source:signupSource()})});
+      const response=await fetch('/api/early-access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,recipes:tastingSelections(),source:signupSource().replace(/:picks-\d$/,':picks-'+tastingSelections().length)})});
       if(!response.ok) throw new Error('signup');
       const saved = await response.json();
       if (saved.ok !== true) throw new Error('Signup was not verified');
@@ -1087,6 +1094,7 @@ export default function FancyEatz() {
           <p className="eyebrow">FANCY EATZ PREMIUM</p>
           <h2>Keep something delicious on the menu.</h2>
           <p className="membership-lede">{membershipNotice || 'Join the membership launch list. Your free tasting includes 3 cards from 12, with both versions of every selected recipe.'}</p>
+          {tastingSelections().length>0 && <p>Joining saves these recipes with your email for membership updates: {tastingSelections().join(' • ')}.</p>}
           <div className="membership-benefits">
             <span><ShieldCheck size={17}/> Photo My Fridge ingredient recognition</span>
             <span><ShieldCheck size={17}/> Pantry Chef & personalized meal ideas</span>
@@ -1112,7 +1120,7 @@ export default function FancyEatz() {
         {!signupHistoryComplete && <p role="status">Some signup history is temporarily unavailable. Counts reflect records currently available.</p>}
         <div className="dashboard-stats"><article><small>TOTAL SIGNUPS</small><strong>{dashboardLeads.length}</strong></article><article><small>WAITING</small><strong>{dashboardLeads.filter(x=>x.status==='waiting').length}</strong></article><article><small>INVITED</small><strong>{dashboardLeads.filter(x=>x.launch_invited_at).length}</strong></article><article><small>CONVERTED</small><strong>{dashboardLeads.filter(x=>x.converted_at).length}</strong></article></div>
         <section className="panel dashboard-table-wrap"><h3>Free tasting campaigns</h3><p>Browser sessions by source and campaign. Signup completions may include returning members of the list.</p>{!funnelAvailable && <p role="status">Funnel data is unavailable.</p>}<table className="dashboard-table"><thead><tr><th>Source and campaign</th><th>Visits</th><th>First pick</th><th>All three picks</th><th>Signup confirmations</th></tr></thead><tbody>{Object.entries(funnel).map(([campaign, counts]) => <tr key={campaign}><td>{campaign}</td><td>{counts.visit || 0}</td><td>{counts.first_pick || 0}</td><td>{counts.three_picks || 0}</td><td>{counts.signup || 0}</td></tr>)}</tbody></table></section>
-        <div className="panel dashboard-table-wrap">{dashboardLoading?<p>Loading signups…</p>:dashboardLeads.length?<table className="dashboard-table"><thead><tr><th>Email</th><th>Status</th><th>Source</th><th>Joined</th></tr></thead><tbody>{dashboardLeads.map(x=><tr key={x.id}><td>{x.email}</td><td><span className="status-pill">{x.converted_at?'Converted':x.launch_invited_at?'Invited':x.status}</span></td><td>{x.source}</td><td>{new Date(x.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>:<div className="dashboard-empty"><h3>No signups loaded yet</h3><p>Tap Refresh Signups to load the current Early Access list.</p></div>}</div>
+        <div className="panel dashboard-table-wrap">{dashboardLoading?<p>Loading signups…</p>:dashboardLeads.length?<table className="dashboard-table"><thead><tr><th>Email</th><th>Free recipes at signup</th><th>Status</th><th>Source</th><th>Joined</th></tr></thead><tbody>{dashboardLeads.map(x=><tr key={x.id}><td>{x.email}</td><td style={{whiteSpace:'normal',minWidth:'13rem'}}>{x.recipes?.length ? x.recipes.join(' • ') : x.source?.endsWith(':picks-3') ? '3 saved · titles unavailable' : 'No titles recorded'}</td><td><span className="status-pill">{x.converted_at?'Converted':x.launch_invited_at?'Invited':x.status}</span></td><td>{x.source}</td><td>{new Date(x.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>:<div className="dashboard-empty"><h3>No signups loaded yet</h3><p>Tap Refresh Signups to load the current Early Access list.</p></div>}</div>
       </section>}
 
       {tab === 'home' && <button className="owner-access-link" onClick={()=>navigate('dashboard')}>Owner Dashboard</button>}
