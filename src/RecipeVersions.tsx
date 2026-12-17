@@ -1,6 +1,6 @@
 import { recordFunnel, rememberPickCount } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
-import { useEffect, useMemo, useState } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { tastingPhotoPairs } from './tastingPhotography';
 
 export type VersionRecipe = {
@@ -125,13 +125,39 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
     setTrial(next);
     return true;
   }
+  const promptRef=useRef<HTMLDialogElement>(null);
+  const [third,setThird]=useState<VersionRecipe|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [pickError,setPickError]=useState('');
+  async function finishThree(email:string) {
+    if (!third || saving || expired || picks.length!==2) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setPickError('Enter a complete email address.'); return; }
+    setSaving(true); setPickError('');
+    const next={startedAt:trial?.startedAt || Date.now(),picks:[...picks,third.title]};
+    try {
+      const response=await fetch('/api/free-picks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,recipes:next.picks}),signal:AbortSignal.timeout(20000)});
+      if (!response.ok || (await response.json()).picksSaved!==true) throw Error();
+      if (!savePicks(next)) {setPickError('Your email was saved. Enable browser storage to keep My 3 on this device.');return;}
+      recordFunnel('three_picks',3);
+      setNotice('Your three recipes are saved. Open My 3 to start cooking.');
+      promptRef.current?.close();
+      setThird(null);
+      showMyPicks();
+    } catch {setPickError('Could not confirm your save. Your first two picks are still here. Please try again.');}
+    finally {setSaving(false);}
+  }
   function choose(recipe: VersionRecipe) {
     if (expired) { setNotice('Your tasting has ended. Join the membership launch list for updates.'); return; }
     if (picks.includes(recipe.title)) return;
     if (picks.length >= pickLimit) { setNotice('Your three cards are selected. Remove a selection to choose a different dish.'); return; }
+    if (picks.length===2) {
+      setThird(recipe);setPickError('');
+      promptRef.current?.showModal();
+      return;
+    }
     if (savePicks({ startedAt: trial?.startedAt || Date.now(), picks: [...picks, recipe.title] })) {
       if (!picks.length) recordFunnel('first_pick', 1);
-      if (picks.length + 1 === pickLimit) recordFunnel('three_picks', pickLimit);
+
       setNotice(`${recipe.title} added. ${pickLimit - picks.length - 1} choices left.`);
     }
   }
@@ -157,6 +183,17 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
         <div><p className='eyebrow'>YOUR THREE DELICIOUS PICKS</p><h2>12 dishes to discover.<br/><em>3 favorites to make yours.</em></h2><p>Choose three recipe cards for your seven-day tasting. Every card includes Classic and Fancy Eatz Signature.</p></div>
         <div className='tasting-summary'><strong>{picks.length} / {pickLimit}</strong><span>recipe cards selected</span><b>{expired ? 'Tasting ended' : trial ? `${remaining} days remaining` : 'Free · No card required'}</b><small>Selections are saved in this browser. Your seven days begin with your first selection.</small></div>
       </div>
+      <dialog ref={promptRef} aria-labelledby="save-three-title" onCancel={e=>{if(saving)e.preventDefault();}} onClose={()=>{setThird(null);promptRef.current?.querySelector('form')?.reset();}} style={{width:'min(92vw,420px)',maxHeight:'90dvh',margin:'auto',padding:'22px',background:'#fff9ee',color:'#322319',border:0,borderRadius:18,boxShadow:'0 0 0 100vmax #190e08aa'}}>
+        <form onSubmit={e=>{e.preventDefault();void finishThree(String(new FormData(e.currentTarget).get('email')||'').trim());}} style={{display:'grid',gap:12}}>
+          <strong id="save-three-title" style={{fontSize:23}}>Save your 3 free recipes</strong>
+          <div>{[...picks,third?.title].filter(Boolean).join(' • ')}</div>
+          <div>We’ll save these picks with your email. Membership updates are optional and separate.</div>
+          <label>Email address<input required name="email" type="email" autoComplete="email" maxLength={254} style={{display:'block',width:'100%',padding:12,background:'white',color:'#211a15',border:'1px solid #876c53',borderRadius:8}}/></label>
+          {pickError && <div role="alert">{pickError}</div>}
+          <button type="submit" disabled={saving} className="primary">{saving?'Saving…':'Save my 3 free recipes'}</button>
+          <button type="button" disabled={saving} onClick={()=>promptRef.current?.close()} style={{background:'transparent',color:'#503620',border:0}}>Back to recipes</button>
+        </form>
+      </dialog>
       <div className='tasting-picks-bar'>
         <button className='primary' onClick={showMyPicks}>My 3 · {picks.length} saved</button>
         <span>{expired ? 'Tasting ended' : trial ? `${remaining} days remaining` : 'Free for 7 days'}</span>
