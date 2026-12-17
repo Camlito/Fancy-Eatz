@@ -26,7 +26,7 @@ import {
   Crown,
   LockKeyhole,
   ShieldCheck,
-  House,
+  House, GlassWater,
   Compass,
 } from 'lucide-react';
 
@@ -716,7 +716,7 @@ export default function FancyEatz() {
         <button className="brand brand-logo-button" onClick={() => navigate('home')} aria-label="Fancy Eatz home"><span className='fancy-brand-monogram' aria-hidden='true'>FE</span><span className="luxe-brand-name">FANCY EATZ<small>Elevate Every Bite</small></span></button>
         <nav className="main-nav" aria-label="Main navigation" onBlur={e=>{if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node))setMobileMenu('')}}>
           <div className="nav-dropdown">
-            <button aria-expanded={mobileMenu==='drinks'} className={mobileMenu==='drinks'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='drinks'?'':'drinks')}><span>Drinks</span> <small aria-hidden="true">▾</small></button>
+            <button aria-expanded={mobileMenu==='drinks'} className={mobileMenu==='drinks'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='drinks'?'':'drinks')}><GlassWater size={19}/> <span>Drinks</span> <small aria-hidden="true">▾</small></button>
             {mobileMenu==='drinks' && <div className="nav-menu">
               {['All',...new Set(drinks.map(d=>d.category))].map(c=><button key={c} onClick={()=>browseDrinks(c)}>{c==='All'?'All drinks':c}</button>)}
             </div>}
