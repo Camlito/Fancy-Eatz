@@ -81,15 +81,16 @@ export default async (req: Request) => {
     const base='https://flnplmywkukyejisbnyd.supabase.co';
     const key='sb_publishable_LE5sDW4xAwQSp_ElCSzVFA_wJEUwJbR';
     const source = /^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,40}:picks-[0-3]$/.test(String(body.source)) ? String(body.source) : 'website';
+    const recipes: string[] = Array.isArray(body.recipes) ? [...new Set<string>(body.recipes.slice(0,3).filter((v:unknown)=>typeof v==='string' && v.length>0 && v.length<=120))] : [];
     let saved = false;
     try {
       const result = await fetch(base+'/rest/v1/rpc/join_early_access',{method:'POST',headers:{'content-type':'application/json','apikey':key,'Authorization':'Bearer '+key},body:JSON.stringify({p_email:email,p_source:source}),signal:AbortSignal.timeout(2500)});
       saved = result.ok;
     } catch { /* Save to the fallback store below. */ }
-    if (!saved) {
+    if (!saved || recipes.length) {
       try {
         const id = createHash('sha256').update(email).digest('hex');
-        await getStore('early-access-fallback').setJSON(id,{id,email,source,status:'waiting',created_at:new Date().toISOString()},{onlyIfNew:true});
+        await getStore('early-access-fallback').setJSON(id,{id,email,source,recipes,status:'waiting',created_at:new Date().toISOString()},{onlyIfNew:true});
       } catch { return send({error:'Could not save signup'},502); }
     }
     return send({ok:true,email});
@@ -102,7 +103,7 @@ export default async (req: Request) => {
     if(submitted.length!==expected.length || !timingSafeEqual(submitted,expected)) return send({error:'Unauthorized'},401);
     const base='https://flnplmywkukyejisbnyd.supabase.co';
     const key='sb_publishable_LE5sDW4xAwQSp_ElCSzVFA_wJEUwJbR';
-    type Signup = {email:string; created_at:string};
+    type Signup = {recipes?:string[];email:string; created_at:string};
     const leads = new Map<string, Signup>();
     let legacyAvailable = false;
     let fallbackAvailable = false;
@@ -118,7 +119,11 @@ export default async (req: Request) => {
       const store = getStore('early-access-fallback');
       for await (const page of store.list({paginate:true})) {
         const rows = await Promise.all(page.blobs.map(({key})=>store.get(key,{type:'json'}) as Promise<Signup|null>));
-        for (const row of rows) if (row && !leads.has(row.email)) leads.set(row.email,row);
+        for (const row of rows) if (row) {
+          const original = leads.get(row.email);
+          if (!original) leads.set(row.email,row);
+          else if (row.recipes?.length) original.recipes = row.recipes;
+        }
       }
       fallbackAvailable = true;
     } catch { /* The dashboard reports which store is unavailable. */ }
