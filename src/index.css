@@ -1874,3 +1874,24 @@ body .topbar .main-nav .nav-menu{animation:openKitchenMenu .14s ease-out}
 body .topbar .main-nav>.nav-dropdown>.nav-menu{background:#fff5e4!important;border-color:#dabd8e!important;box-shadow:0 12px 26px #40111d30!important}
 body .topbar .main-nav>.nav-dropdown>.nav-menu button{color:#621126!important}
 body .topbar .main-nav>.nav-dropdown>.nav-trigger[aria-expanded=true] svg{color:#ffdfa4!important}
+
+body .sips .sip:has(img){padding:0 14px 0 0;overflow:hidden;gap:13px;min-height:0;align-self:stretch;background:#fffaf3;box-shadow:0 1px 5px #55200f20}
+body .sips .sip img{display:block;width:39%;height:124px;flex:none;object-fit:cover;object-position:center}
+body .drink-page .cards .recipe-card:has(.pour-photo){overflow:hidden;border:1px solid #e3cdb3!important;border-radius:18px!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important}
+body .drink-page .recipe-card .pour-photo{width:100%;aspect-ratio:5/4;display:block;object-fit:cover;max-height:360px;height:auto!important;border-radius:0!important}
+body .drink-page .recipe-card .card-body{padding:20px!important;flex:1;display:flex;flex-direction:column}
+body .drink-page .recipe-card .card-body button{margin-top:auto!important}
+body .drink-page .recipe-card .card-body p{margin-bottom:18px!important}
+body #full-drink-recipe .drink-feature{display:grid;grid-template-columns:minmax(180px,34%) 1fr;gap:clamp(18px,4vw,48px);align-items:center;margin:22px 0}
+body #full-drink-recipe .drink-feature img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover;border-radius:16px;max-height:410px}
+body .pour-credit{font-size:13px!important;line-height:1.5!important}
+body .pour-credit a{color:inherit;text-decoration:underline}
+@media(max-width:850px){
+body .sips .sip:has(img){padding:0 0 12px;gap:10px;justify-content:flex-start}
+body .sips .sip img{width:100%;height:clamp(112px,32vw,205px)}
+body .sips .sip span{padding:0 4px}
+}
+@media(max-width:600px){
+body #full-drink-recipe .drink-feature{grid-template-columns:1fr}
+body #full-drink-recipe .drink-feature img{aspect-ratio:5/4;max-height:300px}
+}
