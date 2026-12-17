@@ -74,6 +74,24 @@ export default async (req: Request) => {
       return send({ok:true});
     } catch { return send({error:'Tracking unavailable'},503); }
   }
+  if (url.pathname === '/api/free-picks' && req.method === 'POST') {
+    const origin = req.headers.get('origin');
+    if (!origin || ![url.origin,'https://www.fancyeatz.com','https://fancyeatz.com'].includes(origin)) return send({error:'Invalid origin'},403);
+    const raw = await req.text();
+    if (raw.length > 1200) return send({error:'Too large'},413);
+    let input;
+    try { input = JSON.parse(raw); } catch { return send({error:'Invalid JSON'},400); }
+    const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const recipes = input?.recipes;
+    if (email.length>254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !Array.isArray(recipes) || recipes.length!==3 ||
+        !recipes.every((v:unknown)=>typeof v==='string' && v.trim() && v.length<=120) || new Set(recipes).size!==3)
+      return send({error:'Email and three different recipes required'},400);
+    const id=createHash('sha256').update(email).digest('hex');
+    try {
+      await getStore('free-recipe-picks').setJSON(id,{id,email,recipes,created_at:new Date().toISOString()});
+      return send({picksSaved:true});
+    } catch { return send({error:'Please retry'},503); }
+  }
   if (url.pathname === '/api/early-access' && req.method === 'POST') {
     let body:any={}; try { body=await req.json(); } catch { return send({error:'Invalid JSON'},400); }
     const email=String(body.email||'').trim().toLowerCase();
@@ -138,7 +156,17 @@ export default async (req: Request) => {
         }
       }
     } catch { funnelAvailable = false; }
-    return new Response(JSON.stringify({leads:Array.from(leads.values()).sort((a,b)=>b.created_at.localeCompare(a.created_at)),funnel,funnelAvailable,legacyAvailable,fallbackAvailable}), {headers:{'content-type':'application/json','cache-control':'private, no-store'}});
+    const freePicks: Signup[] = [];
+    let picksAvailable = false;
+    try {
+      const store = getStore('free-recipe-picks');
+      for await (const page of store.list({paginate:true})) {
+        const rows = await Promise.all(page.blobs.map(({key})=>store.get(key,{type:'json'}) as Promise<Signup|null>));
+        for (const row of rows) if (row) freePicks.push(row);
+      }
+      picksAvailable = true;
+    } catch { /* Show a separate warning without hiding signups. */ }
+    return new Response(JSON.stringify({picksAvailable,freePicks:freePicks.sort((a,b)=>b.created_at.localeCompare(a.created_at)),leads:Array.from(leads.values()).sort((a,b)=>b.created_at.localeCompare(a.created_at)),funnel,funnelAvailable,legacyAvailable,fallbackAvailable}), {headers:{'content-type':'application/json','cache-control':'private, no-store'}});
 
   }
   if (req.method !== 'POST') return send({ error: 'Method not allowed' }, 405);
