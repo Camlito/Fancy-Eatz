@@ -694,10 +694,10 @@ export default function FancyEatz() {
       <header className="topbar">
         <button className="brand brand-logo-button" onClick={() => navigate('home')} aria-label="Fancy Eatz home"><span className='fancy-brand-monogram' aria-hidden='true'>FE</span><span className="luxe-brand-name">FANCY EATZ<small>Elevate Every Bite</small></span></button>
         <nav className="main-nav">
-          <button onClick={() => navigate('home')}><House size={19}/> <span>Home</span></button>
+          <button className="drink-nav" aria-current={tab==='drinks'?'page':undefined} onClick={()=>{setSelectedDrink(null);navigate('drinks');window.scrollTo(0,0)}}><span>Drinks</span></button>
           <div className="nav-dropdown"><button className={mobileMenu==='cook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cook'?'':'cook')}><ChefHat size={19}/> <span>Cook</span> <small>▾</small></button>{mobileMenu==='cook'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('pantry')}}>Pantry Chef</button><button onClick={()=>{setMobileMenu('');navigate('photo')}}>Photo My Fridge</button><button onClick={()=>{setMobileMenu('');navigate('leftovers')}}>Leftovers → Luxury</button><button onClick={()=>{setMobileMenu('');navigate('ideas')}}>Meal Ideas</button><button onClick={()=>{setMobileMenu('');navigate('styles')}}>Meet Your AI Chefs</button></div>}</div>
-          <div className="nav-dropdown"><button className={mobileMenu==='explore'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='explore'?'':'explore')}><Compass size={19}/> <span>Explore</span> <small>▾</small></button>{mobileMenu==='explore'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('experience')}}>Dining Experience</button><button onClick={()=>{setMobileMenu('');navigate('planner')}}>Weekly Planner</button><button onClick={()=>{setMobileMenu('');navigate('grocery')}}>Grocery Lists</button><button onClick={()=>{setMobileMenu('');navigate('grill')}}>Grill Master</button><button onClick={()=>{setMobileMenu('');navigate('desserts')}}>Desserts</button><button onClick={()=>{setMobileMenu('');navigate('drinks')}}>Drinks</button></div>}</div>
-          <div className="nav-dropdown"><button className={mobileMenu==='cookbook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cookbook'?'':'cookbook')}><BookOpen size={19}/> <span>Cookbook</span> <small>▾</small></button>{mobileMenu==='cookbook'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('recipes')}}>A–Z Recipe Vault</button><button onClick={()=>{setMobileMenu('');navigate('favorites')}}>My Fancy Cookbook</button></div>}</div>
+          <div className="nav-dropdown"><button className={mobileMenu==='explore'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='explore'?'':'explore')}><Compass size={19}/> <span>Explore</span> <small>▾</small></button>{mobileMenu==='explore'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('experience')}}>Dining Experience</button><button onClick={()=>{setMobileMenu('');navigate('planner')}}>Weekly Planner</button><button onClick={()=>{setMobileMenu('');navigate('grocery')}}>Grocery Lists</button><button onClick={()=>{setMobileMenu('');navigate('grill')}}>Grill Master</button><button onClick={()=>{setMobileMenu('');navigate('desserts')}}>Desserts</button></div>}</div>
+          <div className="nav-dropdown"><button className={mobileMenu==='cookbook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cookbook'?'':'cookbook')}><BookOpen size={19}/> <span>Recipes</span> <small>▾</small></button>{mobileMenu==='cookbook'&&<div className="nav-menu"><button onClick={()=>{navigate('home');setTimeout(()=>document.getElementById('recipe-tasting')?.scrollIntoView(),100)}}>Free tasting</button><button onClick={()=>{setMobileMenu('');navigate('recipes')}}>All recipes</button><button onClick={()=>{setMobileMenu('');navigate('favorites')}}>My Fancy Cookbook</button></div>}</div>
         </nav>
         <button className="membership-nav" onClick={()=>openMembership('Join the membership launch list. No payment is collected today.')}><Crown size={16}/> Get Early Access</button>
       </header>
@@ -713,13 +713,17 @@ export default function FancyEatz() {
           
           <div className="home-hero reference-hero">
             <div className="hero-copy">
-              <p className="eyebrow">Elevate Every Bite</p>
-              <h1>Cook what you love.<br/><em>Make it Fancy.</em></h1>
-              <p className="lede">Explore 12 recipes, each with a Classic version and a restaurant-inspired Fancy Eatz Signature version.</p>
-              <button className='primary luxe-hero-cta' onClick={() => document.getElementById('recipe-tasting')?.scrollIntoView({behavior:'smooth'})}>Choose My 3 Free Recipes →</button><p className='tasting-hero-note'>7 days · Both versions included · No card required</p>
+              <p className="eyebrow">The Fancy Eatz Kitchen</p>
+              <h1>Tonight’s menu.<br/><em>Make it Fancy.</em></h1>
+              <p className="lede">Try 3 dishes, each with a Classic recipe and a Signature twist. Start with the flavors you love.</p>
+              <button className='primary luxe-hero-cta' onClick={() => document.getElementById('recipe-tasting')?.scrollIntoView({behavior:'smooth'})}>Pick 3 free recipes →</button><p className='tasting-hero-note'>7 days · Email to save · No card needed</p>
             </div>
             <div className="hero-food-photo" aria-label="Fancy Eatz plated salmon"></div>
           </div>
+          <section className="sips" aria-label="Featured drinks">
+            <div><h2>What’s pouring?</h2><button onClick={()=>{setSelectedDrink(null);setDrinkCategory('All');setDrinkSearch('');setDrinkPantryOnly(false);setDrinkPage(0);navigate('drinks')}}>All drinks →</button></div>
+            {['Strawberry Lemonade','Iced Vanilla Latte','Mango Pineapple Smoothie'].map((name,i)=><button key={name} className={'sip sip-'+i} onClick={()=>{setSelectedDrink(drinks.find(d=>d.title===name) || null);navigate('drinks')}}><span aria-hidden="true" className="sip-glass"/><span>{name}</span></button>)}
+          </section>
           <RecipeTasting recipes={tastingCollection} onAddGroceries={addItems} onJoin={() => openMembership('Keep the inspiration coming. Join our membership launch list.')} />
           <section className="luxe-kitchen"><p className="eyebrow">USE WHAT YOU HAVE</p><h2>What’s in your kitchen?</h2><p>Add your ingredients to explore meal ideas.</p><form onSubmit={e=>{e.preventDefault();navigate('pantry')}}><label className="search-box"><Search size={20}/><input aria-label="Ingredients in your kitchen" value={pantry} onChange={e=>setPantry(e.target.value)} placeholder="Chicken, spinach, rice…"/></label><button className="primary" type="submit">Generate Meal Ideas</button></form><div className="luxe-categories">{['Breakfast','Lunch','Dinner','Desserts'].map(x=><button key={x} onClick={()=>{if(x==='Desserts')navigate('desserts');else{setMealType(x);navigate('ideas')}}}>{x}</button>)}</div></section>
           {!onboarded&&!showOnboarding&&<section className="onboarding-invite"><div><p className="eyebrow">PERSONALIZE FANCY EATZ</p><h2>Want better picks from the start?</h2><p>Answer a few quick kitchen questions and tailor the experience to your household.</p></div><button className="primary" onClick={()=>setShowOnboarding(true)}>Personalize My Kitchen →</button></section>}
@@ -742,7 +746,7 @@ export default function FancyEatz() {
 
       {tab === 'photo' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">SEE IT. SCAN IT. COOK IT.</p><h2>Photo My Fridge / Pantry</h2><p>Take or upload a photo of your food. Fancy Eatz identifies visible ingredients, then sends them directly into Pantry Chef.</p></div>
+          <div className="section-head"><p className="eyebrow">SEE IT. SCAN IT. COOK IT.</p><h2>Cook from a photo</h2><p>Take or upload a photo of your food. Fancy Eatz identifies visible ingredients, then sends them directly into Pantry Chef.</p></div>
           <div className="generator-grid">
             <div className="panel">
               <label className="primary full" style={{cursor:'pointer', textAlign:'center'}}>
@@ -790,7 +794,7 @@ export default function FancyEatz() {
 
       {tab === 'experience' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">YOUR PRIVATE DINING CONCIERGE</p><h2>Plan My Entire Experience</h2><p>Build the menu, timing, presentation and shopping plan for an elevated night at home.</p></div>
+          <div className="section-head"><p className="eyebrow">YOUR PRIVATE DINING CONCIERGE</p><h2>Plan a dinner</h2><p>Build the menu, timing, presentation and shopping plan for an elevated night at home.</p></div>
           <div className="generator-grid">
             <div className="panel">
               <label>What do you already have?</label>
@@ -895,7 +899,7 @@ export default function FancyEatz() {
 
       {tab === 'grill' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">FIRE · SMOKE · FLAVOR</p><h2>Fancy Eatz Grill Master</h2><p>Source-backed grilling inspiration plus Pantry Chef generation for steak, chicken, seafood, vegetables and more.</p></div>
+          <div className="section-head"><p className="eyebrow">FIRE · SMOKE · FLAVOR</p><h2>From the grill</h2><p>Source-backed grilling inspiration plus Pantry Chef generation for steak, chicken, seafood, vegetables and more.</p></div>
           <div className="home-feature-grid">
             <button className="visual-feature pantry-feature" onClick={()=>openSpecialGenerator('grill')}><span><b>Grill What You Have</b><small>Enter meat, seafood, vegetables or sides and build a complete grill meal.</small><strong>Open Grill Generator →</strong></span></button>
             <button className="visual-feature mix-feature" onClick={()=>{setSearch('grill');navigate('recipes')}}><span><b>Grill Recipe Vault</b><small>Browse grilled and barbecue recipes already in the source collection.</small><strong>Browse Grill Recipes →</strong></span></button>
@@ -905,7 +909,7 @@ export default function FancyEatz() {
 
       {tab === 'desserts' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">THE SWEET FINISH</p><h2>Fancy Desserts</h2><p>Elegant desserts, celebration sweets and pantry-first dessert ideas.</p></div>
+          <div className="section-head"><p className="eyebrow">THE SWEET FINISH</p><h2>Desserts</h2><p>Elegant desserts, celebration sweets and pantry-first dessert ideas.</p></div>
           <div className="home-feature-grid">
             <button className="visual-feature book-feature" onClick={()=>openSpecialGenerator('dessert')}><span><b>Create a Dessert From What You Have</b><small>Use chocolate, fruit, cream, cookies, cake ingredients and more.</small><strong>Generate Dessert →</strong></span></button>
             <button className="visual-feature pantry-feature" onClick={()=>{setSearch('dessert');navigate('recipes')}}><span><b>Fancy Dessert Vault</b><small>Browse complete desserts with ingredients and directions.</small><strong>Browse Desserts →</strong></span></button>
@@ -914,17 +918,17 @@ export default function FancyEatz() {
       )}
 
       {tab === 'drinks' && (
-        <section className="page">
+        <section className="page drink-page">
           {!selectedDrink && <>
           <div className="section-head">
             <p className="eyebrow">FANCY EATZ BAR & DRINKS</p>
-            <h2>Make the drink. Know the method.</h2>
-            <p>Search the bartender collection by drink name or by an ingredient you already have. Recipes below are converted from the Fancy Eatz source bartender book.</p>
+            <h2>Find your next sip</h2>
+            <p>Browse by category or search for an ingredient. Each drink includes measurements and mixing instructions.</p>
           </div>
           <div className="panel">
             <div className="recipe-tools">
-              <label className="search-box"><Search size={18}/><input value={drinkSearch} onChange={e=>setDrinkSearch(e.target.value)} placeholder="Search vodka, lime, martini, rum..." /></label>
-              <label>Category<select value={drinkCategory} onChange={e=>setDrinkCategory(e.target.value)}><option>All</option><option>Cocktails</option><option>Martinis</option><option>Mocktails & Punches</option></select></label>
+              <label className="search-box"><Search size={18}/><input value={drinkSearch} onChange={e=>setDrinkSearch(e.target.value)} aria-label="Search drinks" placeholder="Try mango, mint or coffee" /></label>
+              <label>Category<select value={drinkCategory} onChange={e=>setDrinkCategory(e.target.value)}><option>All</option>{Array.from(new Set(drinks.map(d=>d.category))).map(c=><option key={c}>{c}</option>)}</select></label>
               <label>What do you have?<input value={pantry} onChange={e=>setPantry(e.target.value)} placeholder="vodka, lime, cranberry juice..." /></label>
               <button className={drinkPantryOnly ? 'primary' : 'ghost'} onClick={()=>setDrinkPantryOnly(v=>!v)}>{drinkPantryOnly ? 'Showing what I can make' : 'Show what I can make'}</button>
             </div>
@@ -932,27 +936,28 @@ export default function FancyEatz() {
           </div>
           <div className="cards">
             {filteredDrinks.slice(drinkPage*12,(drinkPage+1)*12).map(d => <article className="recipe-card" key={d.title}>
-              <div className="card-body"><small>{d.category} · {d.glassware}</small><h3>{d.title}</h3><p>{d.ingredients.slice(0,3).join(' · ')}</p><button className="ghost" onClick={()=>{setSelectedDrink(d);setTimeout(()=>document.getElementById('full-drink-recipe')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}}><BookOpen size={16}/>View Illustrated Recipe Card</button></div>
+              <div className="card-body"><small>{d.category} · {d.glassware}</small><h3>{d.title}</h3><p>{d.ingredients.slice(0,3).join(' · ')}</p><button className="ghost" onClick={()=>{setSelectedDrink(d);setTimeout(()=>document.getElementById('full-drink-recipe')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}}><BookOpen size={16}/>View drink recipe</button></div>
             </article>)}
           </div>
           <nav className="collection-pagination" aria-label="Drink pages"><button disabled={drinkPage===0} onClick={()=>{setDrinkPage(p=>p-1);window.scrollTo({top:0})}}>← Previous</button><span>{filteredDrinks.length ? drinkPage*12+1 : 0}–{Math.min((drinkPage+1)*12,filteredDrinks.length)} of {filteredDrinks.length}</span><button disabled={(drinkPage+1)*12>=filteredDrinks.length} onClick={()=>{setDrinkPage(p=>p+1);window.scrollTo({top:0})}}>Next →</button></nav>
           {filteredDrinks.length===0 && <p className="empty">No drinks match. Try another ingredient or category.</p>}
           </>}
           {selectedDrink && <div id="full-drink-recipe" className="panel recipe-detail lisa-inspired-meal-card" style={{marginTop:24}}>
+            <button className="ghost" onClick={()=>{setSelectedDrink(null);window.scrollTo(0,0)}}>← Browse drinks</button>
             <div className="section-head"><p className="eyebrow">{selectedDrink.category}</p><h2>{selectedDrink.title}</h2><p>Glassware: {selectedDrink.glassware}{selectedDrink.garnish ? ' · Garnish: '+selectedDrink.garnish : ''}</p></div>
             <div className="generator-grid">
-              <div><h3>Ingredients / Measurements</h3><ul>{selectedDrink.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div>
-              <div><h3>How to Make It</h3><ol>{selectedDrink.method.map(x=><li key={x}>{x}</li>)}</ol></div>
+              <div><h3>Ingredients</h3><ul>{selectedDrink.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div>
+              <div><h3>Step by step</h3><ol>{selectedDrink.method.map(x=><li key={x}>{x}</li>)}</ol></div>
             </div>
-            <div className="plating"><b>COMPLETE METHOD</b><p>Follow the measured ingredients and preparation steps above in order. Glassware and garnish are shown exactly with the recipe where available.</p></div><div className="result-actions"><button className="ghost" onClick={()=>setSelectedDrink(null)}>Close Drink Recipe</button></div>
+            {['Cocktails','Martinis'].includes(selectedDrink.category) && <p>For adults 21+. Please enjoy responsibly.</p>}
           </div>}
-          <div className="source-note"><BookOpen size={20}/><div><b>Bartending For Beginners</b><p>This section is being expanded from the source bartender collection with cocktails, martinis, mocktails, punches and additional drink categories.</p></div></div>
+
         </section>
       )}
 
       {tab === 'recipes' && (
         <section className="page">
-          {!selectedRecipe && <><div className="section-head"><p className="eyebrow">THE RECIPE VAULT</p><h2>Find your next Fancy Eatz moment.</h2><p>One growing Fancy Eatz cookbook for every kind of meal — family favorites, grilling, fine dining, chef techniques, desserts, pastries, seafood and more.</p><div className="vault-stats"><span><b>{featured.length}</b><small>complete interactive recipes</small></span><span><b>All Styles</b><small>one unified cookbook</small></span><span><b>A–Z</b><small>recipe browsing</small></span></div></div>
+          {!selectedRecipe && <><div className="section-head"><p className="eyebrow">THE RECIPE VAULT</p><h2>Recipe collection</h2><p>One growing Fancy Eatz cookbook for every kind of meal — family favorites, grilling, fine dining, chef techniques, desserts, pastries, seafood and more.</p><div className="vault-stats"><span><b>{featured.length}</b><small>complete interactive recipes</small></span><span><b>All Styles</b><small>one unified cookbook</small></span><span><b>A–Z</b><small>recipe browsing</small></span></div></div>
           
           <div className='recipe-collection-switch' role='group' aria-label='Choose recipe collection'><button type='button' className={recipeCollectionView==='lisa'?'active':''} onClick={()=>{setRecipeCollectionView('lisa');setSelectedRecipe(null)}}>Lisa's Recipe Cards</button><button type='button' className={recipeCollectionView==='interactive'?'active':''} onClick={()=>{setRecipeCollectionView('interactive');setSelectedRecipe(null);setRecipePage(0)}}>Interactive Recipes</button></div>
           {recipeCollectionView==='lisa' && <LisaRecipeCollection chef={chosenChef} />}
@@ -1003,7 +1008,7 @@ export default function FancyEatz() {
 
       {tab === 'ideas' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">NO IDEA WHAT TO COOK?</p><h2>Choose a vibe. Fancy Eatz does the rest.</h2><p>Each experience carries its settings into Pantry Chef so you can personalize before generating.</p></div>
+          <div className="section-head"><p className="eyebrow">NO IDEA WHAT TO COOK?</p><h2>What sounds good?</h2><p>Each experience carries its settings into Pantry Chef so you can personalize before generating.</p></div>
           <div className="mood-grid">{moods.map(m => <button key={m} className="mood" onClick={() => applyMood(m)}><Sparkles size={22} /><b>{m}</b><span>Build a menu →</span></button>)}</div>
           <button className="primary surprise" onClick={() => generateMeal(true)} disabled={loading}>{loading ? 'Creating…' : 'Surprise Me With Dinner'}</button>
         </section>
@@ -1023,7 +1028,7 @@ export default function FancyEatz() {
 
       {tab === 'favorites' && (
         <section className="page">
-          <div className="section-head"><p className="eyebrow">MY FANCY COOKBOOK</p><h2>Your Personal Recipe Collection</h2><p>Save the meals worth making again and build your own evolving Fancy Eatz cookbook. Saved recipes stay on this device.</p></div>
+          <div className="section-head"><p className="eyebrow">MY FANCY COOKBOOK</p><h2>Saved recipes</h2><p>Save the meals worth making again and build your own evolving Fancy Eatz cookbook. Saved recipes stay on this device.</p></div>
           {favorites.length === 0 ? <div className="empty panel"><Heart size={40} /><h3>Your cookbook is ready</h3><p>Generate a meal in Pantry Chef and tap Save Favorite to add your first recipe.</p></div> : <div className="cards">{alphabetizedFavorites.map(f => <article className="recipe-card saved-card" key={f.title}><div className="card-body"><small>SAVED MEAL</small><h3>{f.title}</h3><p>{f.description}</p><button onClick={() => { setMeal(f); navigate('pantry'); }}>Open recipe →</button><button className="remove-favorite" onClick={() => setFavorites(p => p.filter(x => x.title !== f.title))}>Remove</button></div></article>)}</div>}
         </section>
       )}
