@@ -5,6 +5,180 @@ import { tastingPhotoPairs } from './tastingPhotography';
 import RecipeTasting, { MealPhoto, RecipeVersionSelector, signatureRecipe } from './RecipeVersions';
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from 'react';
 import { drinks } from './drinks';
+
+// Unsplash photographs, indexed by the recipe they illustrate.
+const servingPhotos: Record<string,[string,string]> = {
+ "Cosmopolitan": [
+  "1556855810-ac404aa91e85",
+  "2EBTwzczg2A"
+ ],
+ "Margarita": [
+  "1634003311194-152e30e732f7",
+  "1MjqfJ-paJ8"
+ ],
+ "Mojito": [
+  "1653542772393-71ffa417b1c4",
+  "aM3LR10BeAc"
+ ],
+ "Tom Collins": [
+  "1612078902883-77b82ae10aa7",
+  "uKp_coL3jNg"
+ ],
+ "Standard Gin Martini": [
+  "1671713682257-359a1baf806e",
+  "CQ3_ZblAJdg"
+ ],
+ "Standard Vodka Martini": [
+  "1773188243511-2eb85126f08b",
+  "mb-CRfKZDFY"
+ ],
+ "Chocolate Martini": [
+  "1607687633950-c745bdb4da70",
+  "sui13fYo_NM"
+ ],
+ "Apple Martini": [
+  "1607446045657-959e0cccb4fc",
+  "mReUixNEDW0"
+ ],
+ "Holiday Citrus Punch": [
+  "1773809407789-fa0b42b6131c",
+  "x1W02haVf7k"
+ ],
+ "Tropical Sherbet Punch": [
+  "1613515766737-2bca4972f4e4",
+  "t1_i1XGrBuk"
+ ],
+ "Sparkling Citrus Mock Punch": [
+  "1656936637945-571e3f0893f9",
+  "hclUIrSWwFE"
+ ],
+ "Dirty Martini": [
+  "1582993232955-39424b2cef01",
+  "6Uo8GkVn3ks"
+ ],
+ "Lemon Martini": [
+  "1632739186171-b2a442047bcd",
+  "Wq6bki-7gkE"
+ ],
+ "Boardroom Smoky Martini": [
+  "1706925737212-869d063752c2",
+  "w7tKBdpYq3o"
+ ],
+ "Key Lime Martini": [
+  "1546171753-97d7676e4602",
+  "pb7oJwtNVU4"
+ ],
+ "Alabama Slammer": [
+  "1620917064753-c93fed918935",
+  "ouTgoBZU4q0"
+ ],
+ "Amaretto Sour": [
+  "1615887023516-9b6bcd559e87",
+  "Hw7hK-kYA-Q"
+ ],
+ "Brandy Alexander": [
+  "1663908672815-fd62829ad3f7",
+  "6fTdGLSaIlU"
+ ],
+ "Blue Hawaiian": [
+  "1587888637140-849b25d80ef9",
+  "iUtcVxqxkPk"
+ ],
+ "Gimlet": [
+  "1617524455170-ca63c7f0d472",
+  "iL868JAIupY"
+ ],
+ "Harvey Wallbanger": [
+  "1697642452436-9c40773cbcbb",
+  "JWboftOg9FE"
+ ],
+ "Kamikaze": [
+  "1453824979084-c8fd42932378",
+  "J7J0oTps4Lo"
+ ],
+ "Mai Tai": [
+  "1778104959499-a44402b0a628",
+  "mw4eomrtbRE"
+ ],
+ "Piña Colada": [
+  "1607644536940-6c300b5784c5",
+  "ywS7HzUNjuM"
+ ],
+ "Tequila Sunrise": [
+  "1767065625045-283c2282c3f4",
+  "_GxT8-T9ty4"
+ ],
+ "Whiskey Sour": [
+  "1713720441159-466472b29b54",
+  "1Q1XtVgzo0I"
+ ],
+ "Non-Alcohol Holiday Punch": [
+  "1497534446932-c925b458314e",
+  "TgQkxQc-t_U"
+ ],
+ "Warm Fruit Punch Mull": [
+  "1610137312377-f2334bc3b279",
+  "0h1P3pH599k"
+ ],
+ "Sparkling Mock Champagne Punch": [
+  "1623084921164-4a8c5c37a912",
+  "TecD-1MTMiE"
+ ],
+ "Strawberry Banana Smoothie": [
+  "1579954115545-a95591f28bfc",
+  "rwBJaJdesGg"
+ ],
+ "Mango Pineapple Smoothie": [
+  "1623065422902-30a2d299bbe4",
+  "KlVIYmGVRQ8"
+ ],
+ "Berry Oat Breakfast Smoothie": [
+  "1600718374662-0483d2b9da44",
+  "h6ccJcVHh20"
+ ],
+ "Peach Vanilla Smoothie": [
+  "1662130187270-a4d52c700eb6",
+  "71z7eCLS4Uo"
+ ],
+ "Iced Vanilla Latte": [
+  "1517701550927-30cf4ba1dba5",
+  "vZOZJH_xkUk"
+ ],
+ "Caramel Iced Coffee": [
+  "1562447457-579fc34967fb",
+  "02O1bXB_fgk"
+ ],
+ "Café Mocha": [
+  "1517578239113-b03992dcdd25",
+  "RtHw0PWCLhw"
+ ],
+ "Honey Cinnamon Latte": [
+  "1559496417-e7f25cb247f3",
+  "IhqDpFz7I8Q"
+ ],
+ "Classic Fresh Lemonade": [
+  "1523677011781-c91d1bbe2f9e",
+  "_PaXoN4_2s0"
+ ],
+ "Strawberry Lemonade": [
+  "1650092071863-b47da0c0065b",
+  "OKbj3DLRn-c"
+ ],
+ "Peach Iced Tea": [
+  "1769737184213-af66b3637edb",
+  "o1vSOWY61gk"
+ ],
+ "Mint Green Iced Tea": [
+  "1499638673689-79a0b5115d87",
+  "sSnCZlEWN5E"
+ ]
+};
+function DrinkPhoto({name,featured=false}:{name:string;featured?:boolean}){
+  const photo=servingPhotos[name];
+  if(!photo)return null;
+  return <img className="pour-photo" src={'https://images.unsplash.com/photo-'+photo[0]+'?auto=format&fit=crop&w=640&q=80'} alt="" decoding="async" loading={featured?'eager':'lazy'} onError={e=>{e.currentTarget.style.display='none'}}/>;
+}
+
 import { styleRecipeVault, styleRecipeCounts } from './styleRecipeVault';
 const api = { post: async (url: string, body: unknown) => { const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); let data:any={}; try { data=await response.json(); } catch { data={message:'The server returned an unreadable response.'}; } if (!response.ok) { const err:any=new Error(data?.message || 'Request failed'); err.data=data; throw err; } return { data }; } };
 import {
@@ -748,7 +922,7 @@ export default function FancyEatz() {
           </div>
           <section className="sips" aria-label="Featured drinks">
             <div><h2>What’s pouring?</h2><button onClick={()=>{browseDrinks('All')}}>All drinks →</button></div>
-            {['Strawberry Lemonade','Iced Vanilla Latte','Mango Pineapple Smoothie'].map((name,i)=><button key={name} className={'sip sip-'+i} onClick={()=>{listOffset.current=0;setSelectedDrink(drinks.find(d=>d.title===name) || null);navigate('drinks')}}><span aria-hidden="true" className="sip-glass"/><span>{name}</span></button>)}
+            {['Strawberry Lemonade','Iced Vanilla Latte','Mango Pineapple Smoothie'].map((name,i)=><button key={name} className={'sip sip-'+i} onClick={()=>{listOffset.current=0;setSelectedDrink(drinks.find(d=>d.title===name) || null);navigate('drinks')}}><DrinkPhoto name={name} featured/><span>{name}</span></button>)}
           </section>
           <RecipeTasting recipes={tastingCollection} onAddGroceries={addItems} onJoin={() => openMembership('Keep the inspiration coming. Join our membership launch list.')} />
           <section className="luxe-kitchen"><p className="eyebrow">USE WHAT YOU HAVE</p><h2>What’s in your kitchen?</h2><p>Add your ingredients to explore meal ideas.</p><form onSubmit={e=>{e.preventDefault();navigate('pantry')}}><label className="search-box"><Search size={20}/><input aria-label="Ingredients in your kitchen" value={pantry} onChange={e=>setPantry(e.target.value)} placeholder="Chicken, spinach, rice…"/></label><button className="primary" type="submit">Generate Meal Ideas</button></form><div className="luxe-categories">{['Breakfast','Lunch','Dinner','Desserts'].map(x=><button key={x} onClick={()=>{if(x==='Desserts')navigate('desserts');else{setMealType(x);navigate('ideas')}}}>{x}</button>)}</div></section>
@@ -962,6 +1136,7 @@ export default function FancyEatz() {
           </div>
           <div className="cards">
             {filteredDrinks.slice(drinkPage*12,(drinkPage+1)*12).map(d => <article className="recipe-card" key={d.title}>
+              <DrinkPhoto name={d.title}/>
               <div className="card-body"><small>{d.category} · {d.glassware}</small><h3>{d.title}</h3><p>{d.ingredients.slice(0,3).join(' · ')}</p><button className="ghost" onClick={()=>{listOffset.current=window.scrollY;setSelectedDrink(d);}}><BookOpen size={16}/>View drink recipe</button></div>
             </article>)}
           </div>
@@ -970,7 +1145,10 @@ export default function FancyEatz() {
           </>}
           {selectedDrink && <div id="full-drink-recipe" className="panel recipe-detail lisa-inspired-meal-card" style={{marginTop:24}}>
             <button className="ghost" onClick={()=>{setSelectedDrink(null)}}>← Browse drinks</button>
+            <div className="drink-feature"><DrinkPhoto name={selectedDrink.title} featured/><div>
             <div className="section-head"><p className="eyebrow">{selectedDrink.category}</p><h2>{selectedDrink.title}</h2><p>Glassware: {selectedDrink.glassware}{selectedDrink.garnish ? ' · Garnish: '+selectedDrink.garnish : ''}</p></div>
+              {servingPhotos[selectedDrink.title] && <p className="pour-credit">Serving suggestion · <a target="_blank" rel="noopener noreferrer" href={'https://unsplash.com/photos/'+servingPhotos[selectedDrink.title][1]}>Photo on Unsplash</a></p>}
+            </div></div>
             <div className="generator-grid">
               <div><h3>Ingredients</h3><ul>{selectedDrink.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div>
               <div><h3>Step by step</h3><ol>{selectedDrink.method.map(x=><li key={x}>{x}</li>)}</ol></div>
