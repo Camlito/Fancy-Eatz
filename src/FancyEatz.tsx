@@ -231,6 +231,7 @@ export default function FancyEatz() {
   const [earlySubmitting, setEarlySubmitting] = useState(false);
   const [earlyError, setEarlyError] = useState('');
   const [mobileMenu, setMobileMenu] = useState('');
+  const [freePicks,setFreePicks]=useState<any[] | null>(null);
   const [dashboardLeads, setDashboardLeads] = useState<any[]>([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [ownerUnlocked, setOwnerUnlocked] = useState(false);
@@ -256,8 +257,8 @@ export default function FancyEatz() {
     try {
       const response=await fetch('/api/early-access-stats',{method:'POST',headers:{'content-type':'application/json','x-owner-code':ownerCode},body:'{}'});
       if(!response.ok) throw new Error(response.status === 401 ? 'Incorrect owner access code.' : 'Dashboard unavailable. Check the server configuration.');
-      const data=await response.json(); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]); setFunnel(data.funnel || {}); setFunnelAvailable(data.funnelAvailable === true); setSignupHistoryComplete(data.legacyAvailable === true && data.fallbackAvailable === true); setOwnerUnlocked(true); setMembershipNotice('');
-    } catch (error) { setOwnerUnlocked(false); setDashboardLeads([]); setFunnel({}); setMembershipNotice(error instanceof Error ? error.message : 'Dashboard unavailable.'); }
+      const data=await response.json(); setFreePicks(data.picksAvailable && Array.isArray(data.freePicks) ? data.freePicks : null); setDashboardLeads(Array.isArray(data.leads)?data.leads:[]); setFunnel(data.funnel || {}); setFunnelAvailable(data.funnelAvailable === true); setSignupHistoryComplete(data.legacyAvailable === true && data.fallbackAvailable === true); setOwnerUnlocked(true); setMembershipNotice('');
+    } catch (error) { setOwnerUnlocked(false); setFreePicks(null); setDashboardLeads([]); setFunnel({}); setMembershipNotice(error instanceof Error ? error.message : 'Dashboard unavailable.'); }
     finally { setDashboardLoading(false); }
   }
 
@@ -1118,7 +1119,14 @@ export default function FancyEatz() {
         <div className="section-head"><p className="eyebrow">FANCY EATZ OWNER</p><h2>Early Access Dashboard</h2><p>Track the audience building before paid launch.</p></div>
         <div className="dashboard-actions"><button className="primary" onClick={loadDashboard}>{dashboardLoading?'Refreshing…':'Refresh Signups'}</button><button className="ghost" onClick={()=>navigate('home')}>Back to Site</button></div>
         {!signupHistoryComplete && <p role="status">Some signup history is temporarily unavailable. Counts reflect records currently available.</p>}
-        <div className="dashboard-stats"><article><small>TOTAL SIGNUPS</small><strong>{dashboardLeads.length}</strong></article><article><small>WAITING</small><strong>{dashboardLeads.filter(x=>x.status==='waiting').length}</strong></article><article><small>INVITED</small><strong>{dashboardLeads.filter(x=>x.launch_invited_at).length}</strong></article><article><small>CONVERTED</small><strong>{dashboardLeads.filter(x=>x.converted_at).length}</strong></article></div>
+        <div className="dashboard-stats"><article><small>MEMBERSHIP LIST</small><strong>{dashboardLeads.length}</strong></article><article><small>WAITING</small><strong>{dashboardLeads.filter(x=>x.status==='waiting').length}</strong></article><article><small>INVITED</small><strong>{dashboardLeads.filter(x=>x.launch_invited_at).length}</strong></article><article><small>CONVERTED</small><strong>{dashboardLeads.filter(x=>x.converted_at).length}</strong></article></div>
+        <section className="panel dashboard-table-wrap"><h3>Free recipe picks</h3>
+          {freePicks===null ? <p role="status">Free picks temporarily unavailable.</p> : <>
+            <p>Latest completed set per email. Membership interest is tracked separately. Email addresses are self-reported.</p>
+            <table className="dashboard-table"><thead><tr><th>Email</th><th>My 3</th><th>Membership list</th><th>Saved</th></tr></thead><tbody>
+            {freePicks.map(row=><tr key={row.id}><td>{row.email}</td><td style={{whiteSpace:'normal',minWidth:'14rem'}}>{row.recipes.join(' • ')}</td><td>{dashboardLeads.some(lead=>lead.email===row.email)?'Joined':signupHistoryComplete?'Not on list':'No match in available records'}</td><td>{new Date(row.created_at).toLocaleString()}</td></tr>)}
+            </tbody></table>{!freePicks.length && <p>No completed sets yet.</p>}</>}
+        </section>
         <section className="panel dashboard-table-wrap"><h3>Free tasting campaigns</h3><p>Browser sessions by source and campaign. Signup completions may include returning members of the list.</p>{!funnelAvailable && <p role="status">Funnel data is unavailable.</p>}<table className="dashboard-table"><thead><tr><th>Source and campaign</th><th>Visits</th><th>First pick</th><th>All three picks</th><th>Signup confirmations</th></tr></thead><tbody>{Object.entries(funnel).map(([campaign, counts]) => <tr key={campaign}><td>{campaign}</td><td>{counts.visit || 0}</td><td>{counts.first_pick || 0}</td><td>{counts.three_picks || 0}</td><td>{counts.signup || 0}</td></tr>)}</tbody></table></section>
         <div className="panel dashboard-table-wrap">{dashboardLoading?<p>Loading signups…</p>:dashboardLeads.length?<table className="dashboard-table"><thead><tr><th>Email</th><th>Free recipes at signup</th><th>Status</th><th>Source</th><th>Joined</th></tr></thead><tbody>{dashboardLeads.map(x=><tr key={x.id}><td>{x.email}</td><td style={{whiteSpace:'normal',minWidth:'13rem'}}>{x.recipes?.length ? x.recipes.join(' • ') : x.source?.endsWith(':picks-3') ? '3 saved · titles unavailable' : 'No titles recorded'}</td><td><span className="status-pill">{x.converted_at?'Converted':x.launch_invited_at?'Invited':x.status}</span></td><td>{x.source}</td><td>{new Date(x.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>:<div className="dashboard-empty"><h3>No signups loaded yet</h3><p>Tap Refresh Signups to load the current Early Access list.</p></div>}</div>
       </section>}
