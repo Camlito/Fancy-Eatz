@@ -60,21 +60,7 @@ function planFrom(body: any) {
 export default async (req: Request) => {
   const url = new URL(req.url);
   if (url.pathname === '/api/_healthcheck') return send({ ok: true, service: 'fancy-eatz-netlify' });
-  if (url.pathname === '/api/tasting-event' && req.method === 'POST') {
-    if (req.headers.get('origin') !== url.origin) return send({error:'Same-origin requests only'},403);
-    const raw = await req.text();
-    if (raw.length > 350) return send({error:'Invalid event'},400);
-    let body; try { body = JSON.parse(raw); } catch { return send({error:'Invalid event'},400); }
-    const {event, visitor, attribution} = body || {};
-    if (!['visit','first_pick','three_picks','signup'].includes(event) ||
-        typeof visitor !== 'string' || !/^[a-f0-9-]{36}$/i.test(visitor) ||
-        typeof attribution !== 'string' || !/^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,40}$/.test(attribution)) return send({error:'Invalid event'},400);
-    try {
-      await getStore('tasting-events').set(`${attribution}/${event}/${visitor}`, '', {onlyIfNew:true});
-      return send({ok:true});
-    } catch { return send({error:'Tracking unavailable'},503); }
-  }
-  if (url.pathname === '/api/free-picks' && req.method === 'POST') {
+  if (req.method === 'POST' && (url.pathname === '/api/free-picks' || (url.pathname === '/api/tasting-event' && (await req.clone().json().catch(()=>null))?.event === 'save_free_picks'))) {
     const origin = req.headers.get('origin');
     if (!origin || ![url.origin,'https://www.fancyeatz.com','https://fancyeatz.com'].includes(origin)) return send({error:'Invalid origin'},403);
     const raw = await req.text();
@@ -91,6 +77,20 @@ export default async (req: Request) => {
       await getStore('free-recipe-picks').setJSON(id,{id,email,recipes,created_at:new Date().toISOString()});
       return send({picksSaved:true});
     } catch { return send({error:'Please retry'},503); }
+  }
+  if (url.pathname === '/api/tasting-event' && req.method === 'POST') {
+    if (req.headers.get('origin') !== url.origin) return send({error:'Same-origin requests only'},403);
+    const raw = await req.text();
+    if (raw.length > 350) return send({error:'Invalid event'},400);
+    let body; try { body = JSON.parse(raw); } catch { return send({error:'Invalid event'},400); }
+    const {event, visitor, attribution} = body || {};
+    if (!['visit','first_pick','three_picks','signup'].includes(event) ||
+        typeof visitor !== 'string' || !/^[a-f0-9-]{36}$/i.test(visitor) ||
+        typeof attribution !== 'string' || !/^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,40}$/.test(attribution)) return send({error:'Invalid event'},400);
+    try {
+      await getStore('tasting-events').set(`${attribution}/${event}/${visitor}`, '', {onlyIfNew:true});
+      return send({ok:true});
+    } catch { return send({error:'Tracking unavailable'},503); }
   }
   if (url.pathname === '/api/early-access' && req.method === 'POST') {
     let body:any={}; try { body=await req.json(); } catch { return send({error:'Invalid JSON'},400); }
