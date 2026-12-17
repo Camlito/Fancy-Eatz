@@ -3,7 +3,7 @@ import CookingWalkthrough from './CookingWalkthrough';
 import LisaRecipeCollection from './LisaRecipeCollection';
 import { tastingPhotoPairs } from './tastingPhotography';
 import RecipeTasting, { MealPhoto, RecipeVersionSelector, signatureRecipe } from './RecipeVersions';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useLayoutEffect, useRef } from 'react';
 import { drinks } from './drinks';
 import { styleRecipeVault, styleRecipeCounts } from './styleRecipeVault';
 const api = { post: async (url: string, body: unknown) => { const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); let data:any={}; try { data=await response.json(); } catch { data={message:'The server returned an unreadable response.'}; } if (!response.ok) { const err:any=new Error(data?.message || 'Request failed'); err.data=data; throw err; } return { data }; } };
@@ -285,32 +285,24 @@ export default function FancyEatz() {
   }
 
   function navigate(nextTab: string) {
-    if (nextTab === 'dashboard') { setTabHistory(history => [...history, tab]); setTab('dashboard'); setMobileMenu(''); window.scrollTo({top:0,behavior:'smooth'}); return; }
     if (paymentsLive && premiumTabs.has(nextTab) && localStorage.getItem('fancy-eatz-member') !== 'active') {
       openMembership();
       return;
     }
     setMobileMenu('');
-    if (nextTab === tab) return;
+    if (nextTab === tab) { window.scrollTo({top:0,behavior:'instant'}); return; }
     setTabHistory(history => [...history, tab]);
     setTab(nextTab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
   }
 
   function goBack() {
     setMobileMenu('');
-    if (tab === 'recipes' && selectedRecipe) { setSelectedRecipe(null); window.scrollTo({top:0}); return; }
-    if (tab === 'drinks' && selectedDrink) { setSelectedDrink(null); window.scrollTo({top:0}); return; }
-    setTabHistory(history => {
-      if (history.length === 0) {
-        setTab('home');
-        return [];
-      }
-      const previous = history[history.length - 1];
-      setTab(previous);
-      return history.slice(0, -1);
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tab === 'recipes' && selectedRecipe) { setSelectedRecipe(null); return; }
+    if (tab === 'drinks' && selectedDrink) { setSelectedDrink(null); return; }
+    setTab(tabHistory[tabHistory.length-1] || 'home');
+    setTabHistory(history=>history.slice(0,-1));
+
   }
   const [pantry, setPantry] = useState('');
   const [occasion, setOccasion] = useState('Elevated Weeknight');
@@ -421,7 +413,7 @@ export default function FancyEatz() {
               return matchesCategory&&matchesSearch&&matchesPantry;
             });
 
-  const openRecipe=(r:Recipe)=>{ setRecipeVersion('classic'); setSelectedRecipe(r); setRecentRecipes(prev=>{const next=[r,...prev.filter(x=>x.title!==r.title)].slice(0,8);localStorage.setItem('fancy-recent-recipes',JSON.stringify(next));return next}); navigate('recipes'); setTimeout(()=>document.getElementById('full-recipe')?.scrollIntoView({behavior:'smooth',block:'start'}),80); };
+  const openRecipe=(r:Recipe)=>{ listOffset.current=tab==='recipes'?window.scrollY:0; setRecipeVersion('classic'); setSelectedRecipe(r); setRecentRecipes(prev=>{const next=[r,...prev.filter(x=>x.title!==r.title)].slice(0,8);localStorage.setItem('fancy-recent-recipes',JSON.stringify(next));return next}); navigate('recipes');  };
 
   const alphabetizedFavorites = useMemo(
     () => [...favorites].sort((a, b) => a.title.localeCompare(b.title)),
@@ -689,15 +681,49 @@ export default function FancyEatz() {
     navigate('pantry');
   }
 
+  const listOffset=useRef(0);
+  const toTasting=useRef(false);
+  const previousView=useRef('');
+  const detail=tab==='drinks'?selectedDrink?.title:tab==='recipes'?selectedRecipe?.title:null;
+  function browseDrinks(category:string) {
+    listOffset.current=0;
+    setSelectedDrink(null);setDrinkCategory(category);setDrinkSearch('');setDrinkPantryOnly(false);setDrinkPage(0);
+    navigate('drinks');
+  }
+  useEffect(()=>{
+    if (!mobileMenu) return;
+    function dismiss(e:Event){if(!(e.target as Element)?.closest?.('.main-nav'))setMobileMenu('');}
+    function escape(e:KeyboardEvent){if(e.key==='Escape'){document.querySelector<HTMLButtonElement>('.main-nav [aria-expanded=true]')?.focus();setMobileMenu('');}}
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('keydown',escape);
+    return ()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',escape)};
+  },[mobileMenu]);
+  useLayoutEffect(()=>{
+    const old=previousView.current;
+    const view=tab+(detail?'#'+detail:'');
+    previousView.current=view;
+    if(!old || old===view)return;
+    const returning=!detail && old.startsWith(tab+'#');
+    if(toTasting.current && tab==='home') document.getElementById('recipe-tasting')?.scrollIntoView({behavior:'instant'});
+    else window.scrollTo({top:returning?listOffset.current:0,behavior:'instant'});
+    toTasting.current=false;
+    if(!returning && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      document.querySelector('main > section.page, main > .home-showcase')?.animate([{opacity:.65,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:165,easing:'ease-out'});
+  },[tab,detail]);
   return (
     <main>
       <header className="topbar">
         <button className="brand brand-logo-button" onClick={() => navigate('home')} aria-label="Fancy Eatz home"><span className='fancy-brand-monogram' aria-hidden='true'>FE</span><span className="luxe-brand-name">FANCY EATZ<small>Elevate Every Bite</small></span></button>
-        <nav className="main-nav">
-          <button className="drink-nav" aria-current={tab==='drinks'?'page':undefined} onClick={()=>{setSelectedDrink(null);navigate('drinks');window.scrollTo(0,0)}}><span>Drinks</span></button>
-          <div className="nav-dropdown"><button className={mobileMenu==='cook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cook'?'':'cook')}><ChefHat size={19}/> <span>Cook</span> <small>▾</small></button>{mobileMenu==='cook'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('pantry')}}>Pantry Chef</button><button onClick={()=>{setMobileMenu('');navigate('photo')}}>Photo My Fridge</button><button onClick={()=>{setMobileMenu('');navigate('leftovers')}}>Leftovers → Luxury</button><button onClick={()=>{setMobileMenu('');navigate('ideas')}}>Meal Ideas</button><button onClick={()=>{setMobileMenu('');navigate('styles')}}>Meet Your AI Chefs</button></div>}</div>
-          <div className="nav-dropdown"><button className={mobileMenu==='explore'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='explore'?'':'explore')}><Compass size={19}/> <span>Explore</span> <small>▾</small></button>{mobileMenu==='explore'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('experience')}}>Dining Experience</button><button onClick={()=>{setMobileMenu('');navigate('planner')}}>Weekly Planner</button><button onClick={()=>{setMobileMenu('');navigate('grocery')}}>Grocery Lists</button><button onClick={()=>{setMobileMenu('');navigate('grill')}}>Grill Master</button><button onClick={()=>{setMobileMenu('');navigate('desserts')}}>Desserts</button></div>}</div>
-          <div className="nav-dropdown"><button className={mobileMenu==='cookbook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cookbook'?'':'cookbook')}><BookOpen size={19}/> <span>Recipes</span> <small>▾</small></button>{mobileMenu==='cookbook'&&<div className="nav-menu"><button onClick={()=>{navigate('home');setTimeout(()=>document.getElementById('recipe-tasting')?.scrollIntoView(),100)}}>Free tasting</button><button onClick={()=>{setMobileMenu('');navigate('recipes')}}>All recipes</button><button onClick={()=>{setMobileMenu('');navigate('favorites')}}>My Fancy Cookbook</button></div>}</div>
+        <nav className="main-nav" aria-label="Main navigation" onBlur={e=>{if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node))setMobileMenu('')}}>
+          <div className="nav-dropdown">
+            <button aria-expanded={mobileMenu==='drinks'} className={mobileMenu==='drinks'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='drinks'?'':'drinks')}><span>Drinks</span> <small aria-hidden="true">▾</small></button>
+            {mobileMenu==='drinks' && <div className="nav-menu">
+              {['All',...new Set(drinks.map(d=>d.category))].map(c=><button key={c} onClick={()=>browseDrinks(c)}>{c==='All'?'All drinks':c}</button>)}
+            </div>}
+          </div>
+          <div className="nav-dropdown"><button aria-expanded={mobileMenu==='cook'} className={mobileMenu==='cook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cook'?'':'cook')}><ChefHat size={19}/> <span>Cook</span> <small aria-hidden="true">▾</small></button>{mobileMenu==='cook'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('pantry')}}>Pantry Chef</button><button onClick={()=>{setMobileMenu('');navigate('photo')}}>Photo My Fridge</button><button onClick={()=>{setMobileMenu('');navigate('leftovers')}}>Leftovers → Luxury</button><button onClick={()=>{setMobileMenu('');navigate('ideas')}}>Meal Ideas</button><button onClick={()=>{setMobileMenu('');navigate('styles')}}>Meet Your AI Chefs</button></div>}</div>
+          <div className="nav-dropdown"><button aria-expanded={mobileMenu==='explore'} className={mobileMenu==='explore'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='explore'?'':'explore')}><Compass size={19}/> <span>Explore</span> <small aria-hidden="true">▾</small></button>{mobileMenu==='explore'&&<div className="nav-menu"><button onClick={()=>{setMobileMenu('');navigate('experience')}}>Dining Experience</button><button onClick={()=>{setMobileMenu('');navigate('planner')}}>Weekly Planner</button><button onClick={()=>{setMobileMenu('');navigate('grocery')}}>Grocery Lists</button><button onClick={()=>{setMobileMenu('');navigate('grill')}}>Grill Master</button><button onClick={()=>{setMobileMenu('');navigate('desserts')}}>Desserts</button></div>}</div>
+          <div className="nav-dropdown"><button aria-expanded={mobileMenu==='cookbook'} className={mobileMenu==='cookbook'?'nav-trigger active':'nav-trigger'} onClick={()=>setMobileMenu(v=>v==='cookbook'?'':'cookbook')}><BookOpen size={19}/> <span>Recipes</span> <small aria-hidden="true">▾</small></button>{mobileMenu==='cookbook'&&<div className="nav-menu"><button onClick={()=>{if(tab==='home'){setMobileMenu('');document.getElementById('recipe-tasting')?.scrollIntoView({behavior:'instant'})}else{toTasting.current=true;navigate('home')}}}>Free tasting</button><button onClick={()=>{setSelectedRecipe(null);navigate('recipes')}}>All recipes</button><button onClick={()=>{setMobileMenu('');navigate('favorites')}}>My Fancy Cookbook</button></div>}</div>
         </nav>
         <button className="membership-nav" onClick={()=>openMembership('Join the membership launch list. No payment is collected today.')}><Crown size={16}/> Get Early Access</button>
       </header>
@@ -721,8 +747,8 @@ export default function FancyEatz() {
             <div className="hero-food-photo" aria-label="Fancy Eatz plated salmon"></div>
           </div>
           <section className="sips" aria-label="Featured drinks">
-            <div><h2>What’s pouring?</h2><button onClick={()=>{setSelectedDrink(null);setDrinkCategory('All');setDrinkSearch('');setDrinkPantryOnly(false);setDrinkPage(0);navigate('drinks')}}>All drinks →</button></div>
-            {['Strawberry Lemonade','Iced Vanilla Latte','Mango Pineapple Smoothie'].map((name,i)=><button key={name} className={'sip sip-'+i} onClick={()=>{setSelectedDrink(drinks.find(d=>d.title===name) || null);navigate('drinks')}}><span aria-hidden="true" className="sip-glass"/><span>{name}</span></button>)}
+            <div><h2>What’s pouring?</h2><button onClick={()=>{browseDrinks('All')}}>All drinks →</button></div>
+            {['Strawberry Lemonade','Iced Vanilla Latte','Mango Pineapple Smoothie'].map((name,i)=><button key={name} className={'sip sip-'+i} onClick={()=>{listOffset.current=0;setSelectedDrink(drinks.find(d=>d.title===name) || null);navigate('drinks')}}><span aria-hidden="true" className="sip-glass"/><span>{name}</span></button>)}
           </section>
           <RecipeTasting recipes={tastingCollection} onAddGroceries={addItems} onJoin={() => openMembership('Keep the inspiration coming. Join our membership launch list.')} />
           <section className="luxe-kitchen"><p className="eyebrow">USE WHAT YOU HAVE</p><h2>What’s in your kitchen?</h2><p>Add your ingredients to explore meal ideas.</p><form onSubmit={e=>{e.preventDefault();navigate('pantry')}}><label className="search-box"><Search size={20}/><input aria-label="Ingredients in your kitchen" value={pantry} onChange={e=>setPantry(e.target.value)} placeholder="Chicken, spinach, rice…"/></label><button className="primary" type="submit">Generate Meal Ideas</button></form><div className="luxe-categories">{['Breakfast','Lunch','Dinner','Desserts'].map(x=><button key={x} onClick={()=>{if(x==='Desserts')navigate('desserts');else{setMealType(x);navigate('ideas')}}}>{x}</button>)}</div></section>
@@ -816,7 +842,7 @@ export default function FancyEatz() {
                 <h3>Appetizer</h3><p>{experience.appetizer}</p><h3>Entrée</h3><p>{experience.entree}</p>
                 <h3>Sides</h3><ul>{experience.sides.map(x => <li key={x}>{x}</li>)}</ul>
                 <h3>Dessert</h3><p>{experience.dessert}</p><h3>Pairing</h3><p>{experience.pairing}</p>
-                {experienceDrinkMode !== 'No drink' && (() => { const pool = experienceDrinkMode === 'Non-Alcoholic' ? drinks.filter(d=>d.category==='Mocktails & Punches') : experienceDrinkMode === 'Cocktail' ? drinks.filter(d=>d.category!=='Mocktails & Punches') : drinks; const pick = pool[Math.abs((experience.entree||experience.title).length) % Math.max(pool.length,1)]; return pick ? <div className="plating"><b>Fancy Eatz Drink Pairing</b><h3>{pick.title}</h3><p>{pick.ingredients.join(' · ')}</p><button className="ghost" onClick={()=>{setSelectedDrink(pick);navigate('drinks')}}>View drink recipe →</button></div> : null; })()}
+                {experienceDrinkMode !== 'No drink' && (() => { const pool = experienceDrinkMode === 'Non-Alcoholic' ? drinks.filter(d=>d.category==='Mocktails & Punches') : experienceDrinkMode === 'Cocktail' ? drinks.filter(d=>d.category!=='Mocktails & Punches') : drinks; const pick = pool[Math.abs((experience.entree||experience.title).length) % Math.max(pool.length,1)]; return pick ? <div className="plating"><b>Fancy Eatz Drink Pairing</b><h3>{pick.title}</h3><p>{pick.ingredients.join(' · ')}</p><button className="ghost" onClick={()=>{listOffset.current=0;setSelectedDrink(pick);navigate('drinks')}}>View drink recipe →</button></div> : null; })()}
                 <h3>Ingredients</h3><ul>{experience.ingredients.map(x => <li key={x}>{x}</li>)}</ul><h3>Method / Directions</h3><ol>{experience.steps.map(x => <li key={x}>{x}</li>)}</ol><h3>Preparation Timeline</h3><ol>{experience.timeline.map(x => <li key={x}>{x}</li>)}</ol>
                 <div className="plating"><b>Plating</b><p>{experience.plating}</p><b>Table Setting</b><p>{experience.tableSetting}</p></div>
                 <p><b>Budget:</b> {experience.estimatedCost}</p>
@@ -936,14 +962,14 @@ export default function FancyEatz() {
           </div>
           <div className="cards">
             {filteredDrinks.slice(drinkPage*12,(drinkPage+1)*12).map(d => <article className="recipe-card" key={d.title}>
-              <div className="card-body"><small>{d.category} · {d.glassware}</small><h3>{d.title}</h3><p>{d.ingredients.slice(0,3).join(' · ')}</p><button className="ghost" onClick={()=>{setSelectedDrink(d);setTimeout(()=>document.getElementById('full-drink-recipe')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}}><BookOpen size={16}/>View drink recipe</button></div>
+              <div className="card-body"><small>{d.category} · {d.glassware}</small><h3>{d.title}</h3><p>{d.ingredients.slice(0,3).join(' · ')}</p><button className="ghost" onClick={()=>{listOffset.current=window.scrollY;setSelectedDrink(d);}}><BookOpen size={16}/>View drink recipe</button></div>
             </article>)}
           </div>
           <nav className="collection-pagination" aria-label="Drink pages"><button disabled={drinkPage===0} onClick={()=>{setDrinkPage(p=>p-1);window.scrollTo({top:0})}}>← Previous</button><span>{filteredDrinks.length ? drinkPage*12+1 : 0}–{Math.min((drinkPage+1)*12,filteredDrinks.length)} of {filteredDrinks.length}</span><button disabled={(drinkPage+1)*12>=filteredDrinks.length} onClick={()=>{setDrinkPage(p=>p+1);window.scrollTo({top:0})}}>Next →</button></nav>
           {filteredDrinks.length===0 && <p className="empty">No drinks match. Try another ingredient or category.</p>}
           </>}
           {selectedDrink && <div id="full-drink-recipe" className="panel recipe-detail lisa-inspired-meal-card" style={{marginTop:24}}>
-            <button className="ghost" onClick={()=>{setSelectedDrink(null);window.scrollTo(0,0)}}>← Browse drinks</button>
+            <button className="ghost" onClick={()=>{setSelectedDrink(null)}}>← Browse drinks</button>
             <div className="section-head"><p className="eyebrow">{selectedDrink.category}</p><h2>{selectedDrink.title}</h2><p>Glassware: {selectedDrink.glassware}{selectedDrink.garnish ? ' · Garnish: '+selectedDrink.garnish : ''}</p></div>
             <div className="generator-grid">
               <div><h3>Ingredients</h3><ul>{selectedDrink.ingredients.map(x=><li key={x}>{x}</li>)}</ul></div>
