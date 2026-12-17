@@ -1,7 +1,7 @@
 import { recordFunnel, rememberPickCount } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
 import { useRef, useEffect, useMemo, useState } from 'react';
-import { tastingPhotoPairs } from './tastingPhotography';
+import { servingPhoto } from './tastingPhotography';
 
 export type VersionRecipe = {
   title: string;
@@ -60,11 +60,11 @@ export function MealPhoto({ title, version = 'classic', className = '', fallback
   fallbackImage?: string;
 }) {
   const originalTitle = title.replace(/^Fancy Eatz Signature /, '');
-  const src = tastingPhotoPairs[originalTitle];
+  const src = servingPhoto(originalTitle, version === 'signature');
   if (!src && !fallbackImage) return <div className={`meal-version-photo meal-photo-placeholder ${className}`} role='img' aria-label={`Photo coming soon for ${originalTitle}`}><span>Fancy Eatz · {originalTitle}</span></div>;
   return <div className={`meal-version-photo ${className}`} role='img'
-    aria-label={`${originalTitle}, ${version === 'classic' ? 'Classic' : 'Fancy Eatz Signature'} serving illustration`}
-    style={{ backgroundImage: `url("${src || fallbackImage}")`, backgroundPosition: src ? (version === 'classic' ? 'left center' : 'right center') : 'center', backgroundSize: src ? undefined : 'cover' }} />;
+    aria-label={`${originalTitle}, ${version === 'classic' ? 'Classic' : 'Fancy Eatz Signature'} serving suggestion`}
+    style={{ backgroundImage: `url("${src || fallbackImage}")`, backgroundPosition: 'center', backgroundSize: 'cover' }} />;
 }
 
 type TastingState = { startedAt: number; picks: string[] };
@@ -205,7 +205,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
           <div><div className='tasting-compare' aria-label='Classic and Signature side-by-side comparison'>
             <figure><MealPhoto title={preview.title} version='classic' fallbackImage={preview.image} /><figcaption>Classic</figcaption></figure>
             <figure><MealPhoto title={preview.title} version='signature' fallbackImage={preview.image} /><figcaption>Fancy Eatz Signature</figcaption></figure>
-          </div><small className='photo-caption'>AI-created serving illustrations</small><p>{signatureRecipe(preview).finish}</p></div>
+          </div><small className='photo-caption'>Serving inspiration · Photos from Unsplash</small><p>{signatureRecipe(preview).finish}</p></div>
           <div><RecipeVersionSelector value={version} onChange={setVersion} /><p className='eyebrow'>{activeRecipe.mealType} · {activeRecipe.time}</p><h3>{activeRecipe.title}</h3><p>{activeRecipe.note}</p><p>Servings: {activeRecipe.servings || 'See ingredients'}</p>
             <button className='primary' disabled={expired || (!picks.includes(preview.title) && picks.length >= pickLimit)} onClick={() => picks.includes(preview.title) ? remove(preview) : choose(preview)}>{picks.includes(preview.title) ? 'Remove from My 3' : 'Add to My 3'}</button>
           </div>

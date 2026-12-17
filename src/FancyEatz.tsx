@@ -1,7 +1,7 @@
 import { recordFunnel, signupSource } from './tastingTracking';
 import CookingWalkthrough from './CookingWalkthrough';
 import LisaRecipeCollection from './LisaRecipeCollection';
-import { tastingPhotoPairs } from './tastingPhotography';
+import { servingPhoto } from './tastingPhotography';
 import RecipeTasting, { MealPhoto, RecipeVersionSelector, signatureRecipe } from './RecipeVersions';
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from 'react';
 import { drinks } from './drinks';
@@ -340,7 +340,7 @@ const valueRecipes: Recipe[] = [
 
 ];
 
-const featured: Recipe[] = [...featuredBase, ...valueRecipes, ...styleRecipeVault];
+const featured: Recipe[] = [...featuredBase, ...valueRecipes, ...styleRecipeVault].map((r: Recipe) => ({...r, image: servingPhoto(r.title) || r.image}));
 const tastingCollection = [...valueRecipes, ...featuredBase, ...styleRecipeVault].filter(recipe => recipe.ingredients?.length && recipe.method?.length).slice(0, 12);
 
 
@@ -939,7 +939,7 @@ export default function FancyEatz() {
             <button onClick={()=>navigate('favorites')}><span>♥</span><div><b>Saved Meals</b><small>{favorites.length ? favorites.length+' saved creation'+(favorites.length===1?'':'s') : 'Save meals you want to make again'}</small></div></button>
             <button onClick={()=>navigate('planner')}><span>7</span><div><b>This Week</b><small>{weeklyPlan ? 'Your weekly plan is ready to revisit' : 'Build a simple plan for the week ahead'}</small></div></button>
             <button onClick={()=>cookedHistory.length?cookAgain(cookedHistory[0]):navigate('pantry')}><span>↻</span><div><b>Cook Again</b><small>{cookedHistory.length ? cookedHistory[0].title : 'Start with your saved kitchen preferences'}</small></div></button>
-          </div>{cookedHistory.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Cooked Recently</h3><span>{cookedHistory.length} meal{cookedHistory.length===1?'':'s'}</span></div><div className="home-recipe-strip">{cookedHistory.slice(0,5).map((r,i)=><button className="home-recipe-card cooked-card" key={'cooked-'+r.title+i} onClick={()=>cookAgain(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{new Date(r.cookedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · Cook Again</small></button>)}</div></div>}{recentRecipes.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Recently Viewed</h3><button onClick={()=>navigate('recipes')}>Browse All →</button></div><div className="home-recipe-strip">{recentRecipes.slice(0,5).map(r=><button className="home-recipe-card" key={'recent-'+r.title} onClick={()=>openRecipe(r)}><div style={r.image?{backgroundImage:`url("${r.image}")`}:undefined}/><b>{r.title}</b><small>{r.time} · {r.budget}</small></button>)}</div></div>}</section>}
+          </div>{cookedHistory.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Cooked Recently</h3><span>{cookedHistory.length} meal{cookedHistory.length===1?'':'s'}</span></div><div className="home-recipe-strip">{cookedHistory.slice(0,5).map((r,i)=><button className="home-recipe-card cooked-card" key={'cooked-'+r.title+i} onClick={()=>cookAgain(r)}><div style={(servingPhoto(r.title)||r.image)?{backgroundImage:`url("${servingPhoto(r.title)||r.image}")`,backgroundSize:"cover"}:undefined}/><b>{r.title}</b><small>{new Date(r.cookedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · Cook Again</small></button>)}</div></div>}{recentRecipes.length>0&&<div className="recent-wrap"><div className="home-section-title"><h3>Recently Viewed</h3><button onClick={()=>navigate('recipes')}>Browse All →</button></div><div className="home-recipe-strip">{recentRecipes.slice(0,5).map(r=><button className="home-recipe-card" key={'recent-'+r.title} onClick={()=>openRecipe(r)}><div style={(servingPhoto(r.title)||r.image)?{backgroundImage:`url("${servingPhoto(r.title)||r.image}")`,backgroundSize:"cover"}:undefined}/><b>{r.title}</b><small>{r.time} · {r.budget}</small></button>)}</div></div>}</section>}
           <section className="premium-conversion"><div><p className="eyebrow">MAKE EVERY WEEK EASIER</p><h2>Fancy Eatz membership</h2><p>Save favorites, plan meals and keep one smart grocery list with Fancy Eatz.</p></div><div className="luxe-prices"><span><b>$9.99</b> / month</span><span><b>$79</b> / year</span><small>Planned pricing. No payment today.</small></div><div className="conversion-actions"><button className="primary" onClick={()=>openMembership('Join the list for Fancy Eatz membership launch updates.')}>Join Early Access</button></div></section>
         </section>
       )}
@@ -1171,7 +1171,7 @@ export default function FancyEatz() {
           </div>}
           </>}
           {displayedRecipe && <div id="full-recipe" className="panel recipe-detail" style={{marginTop:24}}>
-            {tastingPhotoPairs[selectedRecipe?.title || ''] ? <MealPhoto title={selectedRecipe?.title || ''} version={recipeVersion} className='vault-meal-photo' /> : displayedRecipe.image && <div className="recipe-hero-photo" style={{backgroundImage:`linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.48)),url("${displayedRecipe.image}")`}}><span>{recipeVersion === 'classic' ? 'CLASSIC RECIPE' : 'FANCY EATZ SIGNATURE'} · Serving inspiration</span></div>}
+            {servingPhoto(selectedRecipe?.title || '') ? <MealPhoto title={selectedRecipe?.title || ''} version={recipeVersion} className='vault-meal-photo' /> : displayedRecipe.image && <div className="recipe-hero-photo" style={{backgroundImage:`linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.48)),url("${displayedRecipe.image}")`}}><span>{recipeVersion === 'classic' ? 'CLASSIC RECIPE' : 'FANCY EATZ SIGNATURE'} · Serving inspiration</span></div>}
             <div className="lisa-inspired-banner"><span>SIMPLE DISHES</span><strong>Fancy Eatz</strong><span>MADE DELICIOUS</span></div>
             <RecipeVersionSelector value={recipeVersion} onChange={setRecipeVersion} />
             <div className="section-head"><p className="eyebrow">{displayedRecipe.category || displayedRecipe.mealType}</p><h2>{displayedRecipe.title}</h2><p>{displayedRecipe.note}</p></div>
