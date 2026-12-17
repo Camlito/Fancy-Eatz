@@ -135,7 +135,7 @@ export default function RecipeTasting({ recipes, onJoin, onAddGroceries }: {
     setSaving(true); setPickError('');
     const next={startedAt:trial?.startedAt || Date.now(),picks:[...picks,third.title]};
     try {
-      const response=await fetch('/api/free-picks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,recipes:next.picks}),signal:AbortSignal.timeout(20000)});
+      const response=await fetch('/api/tasting-event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'save_free_picks',email,recipes:next.picks}),signal:AbortSignal.timeout(20000)});
       if (!response.ok || (await response.json()).picksSaved!==true) throw Error();
       if (!savePicks(next)) {setPickError('Your email was saved. Enable browser storage to keep My 3 on this device.');return;}
       recordFunnel('three_picks',3);
